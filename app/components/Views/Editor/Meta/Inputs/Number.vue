@@ -44,7 +44,7 @@
     :disabled="disabled"
     :disable-wheel-change="true"
     v-bind="$attrs"
-    @update:model-value="(v) => $emit('update:modelValue', v)"
+    @update:model-value="(v) => $emit('update:modelValue', v ?? null)"
   >
     <NumberFieldContent>
       <NumberFieldInput :class="numberInputVariants({ size: settings.size })" />

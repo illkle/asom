@@ -56,7 +56,7 @@
               'cursor-pointer select-none': header.column.getCanSort(),
             }"
             :style="{
-              width: `${table.getColumn(header.column.id)?.getSize()}px`,
+              width: `${header.column.getSize()}px`,
             }"
             @mousedown="() => header.column.toggleSorting()"
           >
@@ -157,18 +157,16 @@
 
 <script setup lang="ts">
 import type { Input } from '#components';
+import { ArrowDown, ArrowUp, TrashIcon, XIcon } from '@lucide/vue';
 import {
   FlexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  useVueTable,
+  useTable,
   type ColumnDef,
+  type RowSelectionState,
   type Updater,
 } from '@tanstack/vue-table';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { onKeyStroke } from '@vueuse/core';
-import { ArrowDown, ArrowUp, TrashIcon, XIcon } from '@lucide/vue';
 import type { AttrValue, RecordFromDb, SchemaResult } from 'types/index';
 import { type ShallowRef } from 'vue';
 import { c_delete_to_trash } from '~/api/tauriActions';
@@ -185,7 +183,7 @@ import {
   useTabsStoreV2,
   type IOpened,
 } from '~/composables/stores/useTabsStoreV2';
-import { baseSizeByType, getSortFunction } from './helpers';
+import { baseSizeByType, getSortFunction, listFeatures } from './helpers';
 import ListItemDisplay from './ListItemDisplay.vue';
 import { useFilesListV2 } from './useFileList';
 
@@ -238,7 +236,7 @@ const getDisplayName = (id: string) => {
   return mapIdToSchemaItem.value.get(id)?.settings.displayName ?? id;
 };
 
-const cols = computed<ColumnDef<RecordFromDb>[]>(() =>
+const cols = computed<ColumnDef<typeof listFeatures, RecordFromDb>[]>(() =>
   visibleSchemaItems.value.map((v) => ({
     enableResizing: true,
     id: v.name,
@@ -249,7 +247,7 @@ const cols = computed<ColumnDef<RecordFromDb>[]>(() =>
       type: v.value.type,
     },
     enableColumnFilter: v.value.type === 'Text' || v.value.type === 'Number',
-    sortingFn: getSortFunction(v.value.type),
+    sortFn: getSortFunction(v.value.type),
     cell: ({ row }) => {
       return h(ListItemDisplay, {
         value: row.original.attrs[v.name] as AttrValue,
@@ -271,7 +269,7 @@ const viewSettingsUpdater = <T extends keyof IViewSettings>(
   });
 };
 
-const rowSelection = ref({});
+const rowSelection = ref<RowSelectionState>({});
 const rowSelectionUpdater = (updaterOrValue: Updater<typeof rowSelection.value>) => {
   if (typeof updaterOrValue === 'function') {
     rowSelection.value = updaterOrValue(rowSelection.value);
@@ -280,21 +278,17 @@ const rowSelectionUpdater = (updaterOrValue: Updater<typeof rowSelection.value>)
   }
 };
 
-const table = useVueTable({
+const table = useTable<typeof listFeatures, RecordFromDb>({
+  features: listFeatures,
   get data() {
     return props.files.files.data.value?.records ?? [];
   },
-  get columns() {
-    return cols.value;
-  },
-  getCoreRowModel: getCoreRowModel(),
-  getSortedRowModel: getSortedRowModel(),
-  getFilteredRowModel: getFilteredRowModel(),
+  columns: cols,
 
   globalFilterFn: (row, columnId, value, addMeta) => {
     const rowValue = row.getValue(columnId);
     const itemRank = rankItem(rowValue, value);
-    addMeta({ itemRank });
+    addMeta?.({ itemRank });
 
     return itemRank.passed;
   },

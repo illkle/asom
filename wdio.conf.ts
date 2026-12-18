@@ -40,7 +40,7 @@ const applicationPath = path.resolve(__dirname, './src-tauri/target/debug/asom')
 console.log('APPLICATION PATH', applicationPath);
 
 export const config = {
-  host: '127.0.0.1',
+  hostname: '127.0.0.1',
   port: 4444,
   maxInstances: 1,
   capabilities: [
@@ -91,10 +91,9 @@ export const config = {
     closeTauriDriver();
   },
   runner: 'local',
-  tsConfigPath: './tsconfig.e2e.json',
   specs: ['./e2e/*.spec.ts'],
   logLevel: 'info',
   bail: 3,
   waitforTimeout: 10000,
-  services: ['nuxt', 'visual'],
+  services: ['visual'],
 };

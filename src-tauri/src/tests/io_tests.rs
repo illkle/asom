@@ -5,12 +5,46 @@ use tauri::Manager;
 use crate::{
     cache::query::get_files_by_path,
     core::core_state::CoreStateManager,
+    files::read_save::{read_file_by_path, save_file, FileReadMode},
+    schema::types::AttrValue,
     tests::test_utils::{
-        app_creator, prepare_test_case, wait_for_condition_async, DEFAULT_RETRY_COUNT,
+        app_creator, cleanup_test_case, prepare_test_case, wait_for_condition_async,
+        DEFAULT_RETRY_COUNT,
     },
 };
 
 use super::test_utils::TestCaseName;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn test_yaml_round_trip_preserves_metadata_and_markdown() {
+    let app = app_creator().await;
+    let core = app.state::<CoreStateManager>();
+    let (test_dir, _) = prepare_test_case(&app, TestCaseName::Basic).await;
+    let path = Path::new("books").join("How to Read a Book.md");
+    let original = read_file_by_path(&core.context, &path, FileReadMode::FullFile)
+        .await
+        .unwrap();
+    assert!(original.parsing_error.is_none());
+    let mut record = original.record;
+    record.attrs.insert(
+        "ISBN13".into(),
+        AttrValue::String(Some("0012345678901".into())),
+    );
+    record
+        .attrs
+        .insert("myRating".into(), AttrValue::Float(Some(3.5)));
+    save_file(&core.context, record.clone(), false, false)
+        .await
+        .unwrap();
+
+    let saved = read_file_by_path(&core.context, &path, FileReadMode::FullFile)
+        .await
+        .unwrap();
+    assert!(saved.parsing_error.is_none());
+    assert_eq!(saved.record.attrs, record.attrs);
+    assert_eq!(saved.record.markdown, record.markdown);
+    cleanup_test_case(test_dir).await;
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn test_c_get_files_by_path_with_subschema() {

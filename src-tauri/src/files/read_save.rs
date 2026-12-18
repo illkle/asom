@@ -1,3 +1,4 @@
+use noyalib::compat::serde_yaml as yaml;
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
@@ -135,14 +136,13 @@ pub async fn save_file(
 
     let markdown = record.markdown.unwrap_or("".to_string());
 
-    let yaml =
-        serde_yml::to_string(&transform_attr_values_to_on_disk(record.attrs)).map_err(|e| {
-            ErrFR::new("Error serializing record metadata")
-                .info("File was not saved")
-                .raw(e)
-        })?;
+    let yaml = yaml::to_string(&transform_attr_values_to_on_disk(record.attrs)).map_err(|e| {
+        ErrFR::new("Error serializing record metadata")
+            .info("File was not saved")
+            .raw(e)
+    })?;
 
-    let file = format!("---\n{yaml}---\n{markdown}");
+    let file = format!("---\n{yaml}\n---\n{markdown}");
 
     fs::write(&path_absolute, file).map_err(|e| {
         ErrFR::new("Error writing to disk")

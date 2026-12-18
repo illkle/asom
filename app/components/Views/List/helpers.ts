@@ -1,10 +1,37 @@
-import type { SortingFn } from '@tanstack/vue-table';
+import {
+  columnFilteringFeature,
+  columnOrderingFeature,
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createFilteredRowModel,
+  createSortedRowModel,
+  globalFilteringFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  tableFeatures,
+  type SortFn,
+} from '@tanstack/vue-table';
 import { parse } from 'date-fns';
 import type { AttrValue, RecordFromDb, SchemaItem } from '~/types';
 
 export type ColumnMeta = {
   type: SchemaItem['value']['type'];
 };
+
+export const listFeatures = tableFeatures({
+  columnFilteringFeature,
+  columnOrderingFeature,
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  globalFilteringFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  columnMeta: {} as ColumnMeta,
+});
 
 export const baseSizeByType = (type: SchemaItem['value']['type']) => {
   switch (type) {
@@ -113,7 +140,9 @@ export const compareRecordsByType = (
   return 0;
 };
 
-export const getSortFunction = (type: SchemaItem['value']['type']): SortingFn<RecordFromDb> => {
+export const getSortFunction = (
+  type: SchemaItem['value']['type'],
+): SortFn<typeof listFeatures, RecordFromDb> => {
   return (a, b, columnId) => compareRecordsByType(type, a.original, b.original, columnId);
 };
 

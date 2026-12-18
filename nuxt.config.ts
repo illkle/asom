@@ -51,7 +51,7 @@ export default defineNuxtConfig({
     envPrefix: ['VITE_', 'TAURI_'],
     server: {
       strictPort: true,
-      hmr: {
+      ws: {
         // Use websocket for mobile hot reloading
         protocol: 'ws',
         // Make sure it's available on the network

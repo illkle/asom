@@ -1,3 +1,4 @@
+use noyalib::compat::serde_yaml as yaml;
 use std::collections::HashMap;
 
 use crate::schema::types::{AttrValue, DatePair, Schema, SchemaAttrType};
@@ -31,8 +32,8 @@ pub fn get_default_metadata(schema_type: SchemaAttrType) -> AttrValue {
 }
 
 pub fn parse_metadata(front_matter: &str, schema: &Schema) -> MetaDataParseResult {
-    let parsed_meta: Result<HashMap<String, serde_yml::Value>, serde_yml::Error> =
-        serde_yml::from_str(front_matter);
+    let parsed_meta: Result<HashMap<String, yaml::Value>, yaml::Error> =
+        yaml::from_str(front_matter);
 
     match parsed_meta {
         Ok(parse_res) => {
@@ -45,7 +46,7 @@ pub fn parse_metadata(front_matter: &str, schema: &Schema) -> MetaDataParseResul
 
                 match (attribute_type, schema_i.value) {
                     (
-                        Some(serde_yml::Value::String(s)),
+                        Some(yaml::Value::String(s)),
                         SchemaAttrType::Text(_)
                         | SchemaAttrType::Image(_)
                         | SchemaAttrType::Date(_),
@@ -53,21 +54,18 @@ pub fn parse_metadata(front_matter: &str, schema: &Schema) -> MetaDataParseResul
                         file_meta.insert(name, AttrValue::String(Some(s.to_owned())));
                     }
 
-                    (
-                        Some(serde_yml::Value::Number(n)),
-                        SchemaAttrType::Number(number_settings),
-                    ) => {
+                    (Some(yaml::Value::Number(n)), SchemaAttrType::Number(number_settings)) => {
                         if number_settings.decimal_places.is_some()
                             && number_settings.decimal_places.unwrap() > 0
                         {
-                            file_meta.insert(name, AttrValue::Float(n.as_f64()));
+                            file_meta.insert(name, AttrValue::Float(Some(n.as_f64())));
                         } else {
-                            file_meta.insert(name, AttrValue::Integer(n.as_f64()));
+                            file_meta.insert(name, AttrValue::Integer(Some(n.as_f64())));
                         }
                     }
 
                     (
-                        Some(serde_yml::Value::Sequence(vec)),
+                        Some(yaml::Value::Sequence(vec)),
                         SchemaAttrType::TextCollection(_) | SchemaAttrType::DateCollection(_),
                     ) => {
                         let arr: Vec<String> = vec
@@ -84,10 +82,7 @@ pub fn parse_metadata(front_matter: &str, schema: &Schema) -> MetaDataParseResul
                         );
                     }
 
-                    (
-                        Some(serde_yml::Value::Sequence(vec)),
-                        SchemaAttrType::DatesPairCollection(_),
-                    ) => {
+                    (Some(yaml::Value::Sequence(vec)), SchemaAttrType::DatesPairCollection(_)) => {
                         let arr: Vec<DatePair> = vec
                             .iter()
                             .filter_map(|v| match v.as_mapping() {

@@ -1,8 +1,8 @@
-import type { Row } from '@tanstack/vue-table';
+import { useTable } from '@tanstack/vue-table';
 import { describe, expect, it } from 'vitest';
 import type { AttrValue, RecordFromDb, SchemaItem } from '~/types';
 
-import { compareRecordsByType, getSortFunction } from './helpers';
+import { compareRecordsByType, getSortFunction, listFeatures } from './helpers';
 
 const columnId = 'value';
 
@@ -12,9 +12,6 @@ const makeRecord = (value?: AttrValue): RecordFromDb => ({
   markdown: null,
   attrs: value ? { [columnId]: value } : {},
 });
-
-const makeSortingRow = (value: AttrValue): Row<RecordFromDb> =>
-  ({ original: makeRecord(value) }) as unknown as Row<RecordFromDb>;
 
 const compare = (
   type: SchemaItem['value']['type'],
@@ -146,13 +143,30 @@ describe('compareRecordsByType', () => {
   });
 });
 
-describe('getSortFunction', () => {
-  it('wraps compareRecordsByType for TanStack row sorting', () => {
-    const sort = getSortFunction('Number');
-    const a = makeSortingRow({ type: 'Integer', value: 1 });
-    const b = makeSortingRow({ type: 'Integer', value: 3 });
-
-    expect(typeof sort).toBe('function');
-    expect(sort(a, b, columnId)).toBe(-2);
+describe('list table', () => {
+  it('sorts numeric attributes and keeps selection and visibility in sync with filtering', () => {
+    const table = useTable<typeof listFeatures, RecordFromDb>({
+      features: listFeatures,
+      data: [makeRecord({ type: 'Integer', value: 10 }), makeRecord({ type: 'Float', value: 2.5 })],
+      columns: [
+        {
+          id: columnId,
+          accessorKey: 'attrs.value.value',
+          sortFn: getSortFunction('Number'),
+        },
+      ],
+      globalFilterFn: (row, id, query) => String(row.getValue(id)).includes(query),
+    });
+    const column = table.getColumn(columnId)!;
+    column.toggleSorting(false);
+    const rows = table.getRowModel().rows;
+    expect(rows.map((row) => row.getValue(columnId))).toEqual([2.5, 10]);
+    rows[0]!.toggleSelected();
+    expect(table.getFilteredSelectedRowModel().rows).toHaveLength(1);
+    table.setGlobalFilter('10');
+    expect(table.getRowModel().rows).toHaveLength(1);
+    expect(table.getFilteredSelectedRowModel().rows).toHaveLength(0);
+    column.toggleVisibility(false);
+    expect(table.getRowModel().rows[0]!.getVisibleCells()).toHaveLength(0);
   });
 });

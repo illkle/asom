@@ -1,3 +1,4 @@
+use noyalib::compat::serde_yaml as yaml;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -206,7 +207,7 @@ impl SchemasInMemoryCache {
                 .raw(e)
         })?;
 
-        let sch: Schema = serde_yml::from_str(&file_content).map_err(|e| {
+        let sch: Schema = yaml::from_str(&file_content).map_err(|e| {
             ErrFR::new("Error parsing schema")
                 .info(&schema_file_path.clone().to_string_lossy())
                 .raw(e)
@@ -263,8 +264,8 @@ impl SchemasInMemoryCache {
 
         schema = schema.remove_empty_and_duplicates();
 
-        let serialized = serde_yml::to_string(&schema)
-            .map_err(|e| ErrFR::new("Error serializing schema").raw(e))?;
+        let serialized =
+            yaml::to_string(&schema).map_err(|e| ErrFR::new("Error serializing schema").raw(e))?;
 
         let absolute_path_schema_or_folder = ctx
             .relative_path_to_absolute(relative_path_schema_or_folder)

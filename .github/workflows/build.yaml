@@ -34,7 +34,7 @@ jobs:
     outputs:
       version: ${{ steps.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Choose version and skip unchanged builds
         id: plan
         env:
@@ -80,13 +80,13 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
@@ -109,7 +109,7 @@ jobs:
           }
           fs.writeFileSync(path, JSON.stringify(config));
           JS
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -137,18 +137,20 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate updater manifest and publish the draft
         run: |
           set -euo pipefail
           tag="app-v$VERSION"
-          gh release view "$tag" --json isDraft,targetCommitish |
-            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha'
+          gh release view "$tag" --json isDraft,targetCommitish,assets > "$RUNNER_TEMP/release.json"
+          jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' "$RUNNER_TEMP/release.json"
           gh release download "$tag" -p latest.json -D "$RUNNER_TEMP"
-          jq -e --arg version "$VERSION" --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/" '
+          # tauri-action v1 uses the GitHub API URL of each uploaded asset.
+          jq -e --arg version "$VERSION" --slurpfile release "$RUNNER_TEMP/release.json" '
+            [$release[0].assets[].apiUrl] as $urls |
             .version == $version and
             (.platforms | has("darwin-aarch64") and has("linux-x86_64") and has("windows-x86_64")) and
-            all(.platforms[]; (.signature | length > 0) and (.url | startswith($url)))
+            all(.platforms[]; (.signature | length > 0) and (.url as $url | $urls | index($url) != null))
           ' "$RUNNER_TEMP/latest.json"
           if [[ "$CHANNEL" == stable ]]; then
             gh release edit "$tag" --draft=false --latest

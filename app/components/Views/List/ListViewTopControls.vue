@@ -46,13 +46,14 @@
 </template>
 
 <script setup lang="ts">
-import type { Column } from '@tanstack/vue-table';
 import { ChevronDown, ListOrdered } from '@lucide/vue';
+import type { Column } from '@tanstack/vue-table';
 import SimpleDNDList from '~/components/Views/List/SimpleDNDList.vue';
 import type { RecordFromDb } from '~/types';
+import type { listFeatures } from './helpers';
 
 const props = defineProps<{
-  columns: Column<RecordFromDb, any>[];
+  columns: Column<typeof listFeatures, RecordFromDb>[];
 }>();
 
 const emit = defineEmits<{
@@ -69,7 +70,7 @@ const itemsForOrdering = computed(() => {
       index: v.getIndex(),
       id: v.id,
       name: v.columnDef.header?.toString() ?? v.id,
-      type: (v.columnDef.meta as { type: string }).type,
+      type: v.columnDef.meta?.type ?? '',
       isVisible: v.getIsVisible(),
     }))
     .sort((a, b) => a.index - b.index);
