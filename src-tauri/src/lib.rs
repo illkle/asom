@@ -5,6 +5,7 @@ mod files;
 mod schema;
 #[cfg(test)]
 mod tests;
+mod updates;
 mod utils;
 mod watcher;
 
@@ -289,6 +290,7 @@ pub fn create_app<T: tauri::Runtime>(builder: tauri::Builder<T>) -> tauri::App<T
         .plugin(tauri_plugin_store::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             c_init,
+            updates::c_check_update,
             c_get_root_path,
             c_set_root_path_and_reinit,
             c_load_schema,

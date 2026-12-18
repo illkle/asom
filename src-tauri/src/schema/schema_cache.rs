@@ -54,7 +54,7 @@ fn locate_schema_and_folder(path_absolute: &Path) -> Result<(PathBuf, PathBuf), 
             return Err(Box::new(ErrFR::new("Unable to get basename from schema path")
                 .info(&format!(
                     "This is super unexpected, maybe you are using symlinks? Please report bug.\n{}",
-                    &path_absolute.to_string_lossy()
+                    path_absolute.to_string_lossy()
                 ))));
         }
         (_, _) => {
@@ -280,7 +280,7 @@ impl SchemasInMemoryCache {
                 ErrFR::new("Error creating directory")
                     .info(&format!(
                         "Could not create schema folder {}",
-                        &asom_folder_path.to_string_lossy()
+                        asom_folder_path.to_string_lossy()
                     ))
                     .raw(e)
             })?;

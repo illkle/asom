@@ -1,101 +1,173 @@
-name: 'Build'
+name: Release
+run-name: Release ${{ inputs.channel || 'canary' }} from ${{ github.ref_name }}
 
 on:
+  schedule:
+    - cron: '17 0,12 * * *'
   workflow_dispatch:
-  push:
-    branches:
-      - main
+    inputs:
+      channel:
+        description: Release channel
+        type: choice
+        options: [stable, canary]
+        default: stable
+        required: true
+      notes:
+        description: Release notes (optional)
+        type: string
+
+# Never let an older build overwrite the feed for a newer one.
+concurrency:
+  group: release-${{ inputs.channel || 'canary' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CHANNEL: ${{ inputs.channel || 'canary' }}
 
 jobs:
-  publish-tauri:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose version and skip unchanged builds
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
+          tag=$(jq -r .tag_name <<< "$latest")
+          [[ "$tag" =~ ^app-v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
+          version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
+          if [[ "$CHANNEL" == canary ]]; then
+            feed=$(git ls-remote origin refs/heads/canary)
+            if [[ -n "$feed" ]]; then
+              git fetch --depth=1 origin refs/heads/canary
+              previous=$(git show FETCH_HEAD:latest.json | jq -er .commit)
+              if [[ "$previous" == "$GITHUB_SHA" ]]; then
+                echo "No new commits since the last Canary."
+                exit 0
+              fi
+            fi
+            version="$version-canary.$GITHUB_RUN_NUMBER"
+          elif [[ "$(jq -r .target_commitish <<< "$latest")" == "$GITHUB_SHA" ]]; then
+            echo "This commit is already on Stable."
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.version != ''
     permissions:
       contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: 'macos-latest'
-            args: '--target aarch64-apple-darwin'
-          - platform: 'ubuntu-22.04'
-            args: ''
-          - platform: 'windows-latest'
-            args: ''
-
+          - platform: macos-latest
+            args: --target aarch64-apple-darwin
+          - platform: ubuntu-22.04
+          - platform: windows-latest
     runs-on: ${{ matrix.platform }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: install dependencies (ubuntu only)
-        if: matrix.platform == 'ubuntu-22.04' # This must match the platform value defined above.
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
-      - name: setup node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: lts/*
-          cache: 'npm'
-
-      - name: install Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
-
-      - name: install frontend dependencies
-        run: npm install
-
-      #- name: import apple developer certificate (macos only)
-      #  if: matrix.platform == 'macos-latest'
-      #  env:
-      #    APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-      #    APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-      #    KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-      #  run: |
-      #    echo $APPLE_CERTIFICATE | base64 --decode > certificate.p12
-      #    security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
-      #    security default-keychain -s build.keychain
-      #    security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
-      #    security set-keychain-settings -t 3600 -u build.keychain
-      #    security import certificate.p12 -k build.keychain -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-      #    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" build.keychain
-      #    security find-identity -v -p codesigning build.keychain
-      #- name: verify certificate (macos only)
-      #  if: matrix.platform == 'macos-latest'
-      #  run: |
-      #    CERT_INFO=$(security find-identity -v -p codesigning build.keychain | grep -i "developer")
-      #    if [ -z "$CERT_INFO" ]; then
-      #      echo "No certificate found"
-      #      exit 1
-      #    fi
-      #    CERT_ID=$(echo "$CERT_INFO" | head -n 1 | awk -F'"' '{print $2}')
-      #    echo "CERT_ID=$CERT_ID" >> $GITHUB_ENV
-      #    echo "Certificate found: $CERT_ID"
-
+      - run: npm ci
+      - name: Set the bundle version for this build
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const path = 'src-tauri/tauri.conf.json';
+          const config = JSON.parse(fs.readFileSync(path));
+          config.version = process.env.VERSION;
+          if (process.env.CHANNEL === 'canary') {
+            // WiX only accepts numeric version components.
+            config.bundle.windows = { wix: { version: config.version.replace('-canary.', '.') } };
+          }
+          fs.writeFileSync(path, JSON.stringify(config));
+          JS
       - uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Updater Signing
+          GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # Apple Signing Credentials
-          #APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          #APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          #APPLE_SIGNING_IDENTITY: ${{ env.CERT_ID }}
-          # Apple Notarization Credentials
-          #APPLE_ID: ${{ secrets.APPLE_ID }}
-          #APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          #APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
-          tagName: app-v__VERSION__
-          releaseName: 'asom v__VERSION__'
-          releaseBody: 'TODO: version description'
+          tagName: app-v${{ env.VERSION }}
+          releaseName: asom v${{ env.VERSION }}
+          releaseBody: ${{ inputs.notes || format('Built from {0} on main.', github.sha) }}
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ env.CHANNEL == 'canary' }}
           args: ${{ matrix.args }}
+      - name: Verify macOS ad-hoc signature
+        if: runner.os == 'macOS'
+        run: |
+          app="src-tauri/target/aarch64-apple-darwin/release/bundle/macos/asom.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --display --verbose=2 "$app" 2>&1 | grep -Fx 'Signature=adhoc'
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate updater manifest and publish the draft
+        run: |
+          set -euo pipefail
+          tag="app-v$VERSION"
+          gh release view "$tag" --json isDraft,targetCommitish |
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha'
+          gh release download "$tag" -p latest.json -D "$RUNNER_TEMP"
+          jq -e --arg version "$VERSION" --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/" '
+            .version == $version and
+            (.platforms | has("darwin-aarch64") and has("linux-x86_64") and has("windows-x86_64")) and
+            all(.platforms[]; (.signature | length > 0) and (.url | startswith($url)))
+          ' "$RUNNER_TEMP/latest.json"
+          if [[ "$CHANNEL" == stable ]]; then
+            gh release edit "$tag" --draft=false --latest
+          else
+            gh release edit "$tag" --draft=false --prerelease --latest=false
+          fi
+      - name: Advance the Canary feed only after publishing
+        if: env.CHANNEL == 'canary'
+        run: |
+          set -euo pipefail
+          if [[ -n "$(git ls-remote origin refs/heads/canary)" ]]; then
+            git fetch --depth=1 origin refs/heads/canary
+            git switch -c canary FETCH_HEAD
+          else
+            git switch --orphan canary
+          fi
+          jq --arg sha "$GITHUB_SHA" '.commit = $sha' "$RUNNER_TEMP/latest.json" > latest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add latest.json
+          git commit -m "Canary $VERSION from $GITHUB_SHA"
+          git push origin HEAD:refs/heads/canary
