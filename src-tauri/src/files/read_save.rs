@@ -142,7 +142,9 @@ pub async fn save_file(
             .raw(e)
     })?;
 
-    let file = format!("---\n{yaml}\n---\n{markdown}");
+    // A trailing newline may already be part of the last YAML block scalar.
+    let separator = if yaml.ends_with('\n') { "" } else { "\n" };
+    let file = format!("---\n{yaml}{separator}---\n{markdown}");
 
     fs::write(&path_absolute, file).map_err(|e| {
         ErrFR::new("Error writing to disk")

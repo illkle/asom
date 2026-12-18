@@ -116,6 +116,7 @@ export const useFileEditorV2 = (
   const changesTracker = ref(0);
 
   const {
+    sourceMode,
     getEditorState,
     createOrUpdateEditor,
     editor: tiptapEditor,
@@ -141,7 +142,7 @@ export const useFileEditorV2 = (
       if (!v) throw new Error('No value to save');
 
       const data = v.record;
-      data.record.markdown = getEditorState() ?? '';
+      if (!sourceMode.value) data.record.markdown = getEditorState() ?? data.record.markdown;
       const res = await c_save_file({
         record: data.record,
         forced: args?.forced,
@@ -207,5 +208,6 @@ export const useFileEditorV2 = (
     onRename,
     somethingPending,
     tiptapEditor,
+    sourceMode,
   };
 };

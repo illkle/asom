@@ -3,7 +3,7 @@ use chrono::DateTime;
 
 use super::read_save::FileReadMode;
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
 pub fn get_file_modified_time(path_absolute: &Path) -> Result<i64, String> {
@@ -26,52 +26,41 @@ pub struct FileContent {
 }
 
 pub fn get_file_content(path_absolute: &Path, read_mode: &FileReadMode) -> io::Result<FileContent> {
-    let file = File::open(path_absolute)?;
-    let reader = BufReader::new(file);
-
+    let mut reader = BufReader::new(File::open(path_absolute)?);
     let mut front_matter = String::new();
     let mut content = String::new();
 
-    let mut inside_front_matter = false;
-    let mut frontmatter_found = false;
-
-    for line in reader.lines() {
-        // TODO: handle cases with no frontmatter better
-        let line = line?;
-
-        match (line.trim() == "---", inside_front_matter, frontmatter_found) {
-            // Found frontmatter start
-            (true, false, false) => {
-                inside_front_matter = true;
-                content = "".to_string();
-            }
-            // Inside
-            (false, true, _) => {
-                front_matter.push_str(&line);
-                front_matter.push('\n');
-            }
-            // Found end
-            (true, true, _) => {
-                inside_front_matter = false;
-                frontmatter_found = true;
-                match read_mode {
-                    FileReadMode::OnlyMeta => {
-                        return Ok(FileContent {
-                            front_matter,
-                            content,
-                        })
-                    }
-                    FileReadMode::FullFile => (),
-                }
-            }
-            // Anything after frontmatter
-            (_, _, true) => {
-                content.push_str(&line);
-                content.push('\n');
-            }
-            // Ignore anything before frontmatter
-            (false, false, false) => (),
+    // Allow a BOM and blank lines before the header, but never scan past Markdown.
+    let mut line = String::new();
+    while reader.read_line(&mut line)? != 0 {
+        content.push_str(&line);
+        if !line.trim_start_matches('\u{feff}').trim().is_empty() {
+            break;
         }
+        line.clear();
+    }
+    if line.trim_start_matches('\u{feff}').trim_end() == "---" {
+        loop {
+            line.clear();
+            if reader.read_line(&mut line)? == 0 {
+                // No closing marker. Keep the entire document as Markdown.
+                content.push_str(&front_matter);
+                front_matter.clear();
+                break;
+            }
+            // Indented markers belong to multiline YAML values.
+            if line.trim_end() == "---" {
+                content.clear();
+                break;
+            }
+            front_matter.push_str(&line);
+        }
+    }
+
+    if matches!(read_mode, FileReadMode::FullFile) {
+        reader.read_to_string(&mut content)?;
+    } else {
+        content.clear();
     }
 
     Ok(FileContent {

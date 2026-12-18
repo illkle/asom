@@ -27,9 +27,20 @@
         class="py-2"
       />
 
-      <EditorCommands :file-editor="fileEditor" class="mt-2 sticky top-11" />
-
-      <div ref="editorWrapper" class="grow min-h-64 flex items-stretch"></div>
+      <template v-if="fileEditor.sourceMode.value && fileEditor.editableProxy.value">
+        <p class="my-2 text-sm text-muted-foreground">
+          Editing Markdown source to preserve formatting the visual editor doesn't support.
+        </p>
+        <textarea
+          v-model="fileEditor.editableProxy.value.record.record.markdown"
+          aria-label="Markdown source"
+          class="w-full min-h-64 field-sizing-content rounded-md border p-3 font-mono text-sm"
+        ></textarea>
+      </template>
+      <template v-else>
+        <EditorCommands :file-editor="fileEditor" class="mt-2 sticky top-11" />
+        <div ref="editorWrapper" class="grow min-h-64 flex items-stretch"></div>
+      </template>
     </div>
   </div>
 </template>
@@ -40,6 +51,8 @@ import type { PropType } from 'vue';
 import { path } from '@tauri-apps/api';
 import { computedAsync } from '@vueuse/core';
 import LoaderForPage from '~/components/Modules/LoaderForPage.vue';
+import EditorCommands from '~/components/Views/Editor/EditorCommands.vue';
+import { useFileEditorV2 } from '~/composables';
 import {
   useScrollRestorationOnMount,
   useScrollWatcher,
@@ -47,11 +60,9 @@ import {
   useUpdateCurrentTabTitleFrom,
   type IOpened,
 } from '~/composables/stores/useTabsStoreV2';
-import MetaEditor from './Meta/MetaEditor.vue';
 import FileControls from './FileControls.vue';
 import LayoutWarning from './LayoutWarning.vue';
-import EditorCommands from '~/components/Views/Editor/EditorCommands.vue';
-import { useFileEditorV2 } from '~/composables';
+import MetaEditor from './Meta/MetaEditor.vue';
 
 const props = defineProps({
   opened: {

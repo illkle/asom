@@ -1,3 +1,4 @@
+import { marked } from 'marked';
 import type { ShallowRef } from 'vue';
 
 import { ListKit } from '@tiptap/extension-list';
@@ -22,6 +23,25 @@ export const tiptapExtensions = [
   }),
 ];
 
+// These constructs lose content or change meaning when serialized by our Tiptap extensions.
+function needsMarkdownSource(markdown: string) {
+  if (!markdown.includes('[') && !markdown.includes('<')) return false;
+
+  const tokens = marked.lexer(markdown);
+  let unsupported = false;
+  marked.walkTokens(tokens, (token) => {
+    if (
+      token.type === 'image' ||
+      token.type === 'html' ||
+      token.type === 'def' ||
+      (token.type === 'text' && /\[\[[^\]\n]+\]\]/.test(token.raw))
+    ) {
+      unsupported = true;
+    }
+  });
+  return unsupported;
+}
+
 export const useTipTap = ({
   editorTemplateRef,
   onChange,
@@ -31,63 +51,44 @@ export const useTipTap = ({
 }) => {
   const editor = ref<Editor | null>(null);
 
-  /** First request to create editor is usually made before editor template ref is available(because dom is still in loading state). So we store pending value here */
-  const pendingCreation = ref<null | string>(null);
+  const sourceMode = ref(false);
+  // Keep the original text until the user actually edits the document. Even a
+  // metadata-only save would otherwise normalize whitespace and Markdown syntax.
+  let originalMarkdown: string | null = '';
 
-  const createEditor = (initialValue: string) => {
-    if (!editorTemplateRef.value) {
-      if (initialValue) {
-        pendingCreation.value = initialValue;
-      }
-      return;
-    }
+  const getEditorState = () => originalMarkdown ?? editor.value?.getMarkdown();
 
-    let doc = initialValue ? initialValue : (pendingCreation.value ?? '');
-
-    if (editor.value) {
-      doc = getEditorState() ?? '';
-      editor.value.destroy();
-    }
-
+  const mountEditor = (element: HTMLDivElement) => {
+    const content = getEditorState() ?? '';
+    editor.value?.destroy();
     editor.value = new Editor({
-      element: editorTemplateRef.value,
+      element,
       extensions: tiptapExtensions,
-      content: doc,
+      content,
       contentType: 'markdown',
       onUpdate: () => {
+        originalMarkdown = null;
         onChange();
       },
     });
   };
 
-  watch(editorTemplateRef, (v) => {
-    if (!v) return;
-    console.log('watch(editorTemplateRef): creating editor', v);
-    createEditor('');
+  watch(editorTemplateRef, (element) => {
+    if (element && !sourceMode.value) mountEditor(element);
   });
 
-  const updateEditorState = (v: string) => {
-    if (!editor.value) {
-      console.error('updateEditorState: editor is null');
-      return;
-    }
-
-    console.log('updateEditorState: updating editor state', v.length);
-
-    editor.value.commands.setContent(v, { emitUpdate: false, contentType: 'markdown' });
-  };
-
-  const getEditorState = () => {
-    return editor.value?.getMarkdown();
-  };
-
   const createOrUpdateEditor = (value: string) => {
-    if (!editor.value) {
-      createEditor(value);
-    } else {
-      updateEditorState(value);
+    originalMarkdown = value;
+    sourceMode.value = needsMarkdownSource(value);
+    if (sourceMode.value) {
+      editor.value?.destroy();
+      editor.value = null;
+    } else if (editor.value) {
+      editor.value.commands.setContent(value, { emitUpdate: false, contentType: 'markdown' });
+    } else if (editorTemplateRef.value) {
+      mountEditor(editorTemplateRef.value);
     }
   };
 
-  return { editor, createEditor, getEditorState, updateEditorState, createOrUpdateEditor };
+  return { editor, sourceMode, getEditorState, createOrUpdateEditor };
 };
