@@ -1,44 +1,44 @@
 {
-  "version": "0.2.14-canary.37",
-  "notes": "First Canary build with channel switching and ad-hoc signing on macOS. Click the version at the bottom of the sidebar to return to Stable.",
-  "pub_date": "2026-12-18T12:55:19.731Z",
+  "version": "0.2.15-canary.39",
+  "notes": "Built from 21ba1845572c06004d78f1e528269c67d84c1fd3 on main.",
+  "pub_date": "2026-12-19T13:01:41.767Z",
   "platforms": {
-    "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRk5DMWdDMFZRSnh6b1Y3dGc1RmtsemZzSGdyTjBtQVZ2QXQyQkd1Unk1YWQzcHpnd3VOQWZuVTVidlR2MWZRM29rZ3FXd3QwTk4zMExNbjdWcjJLaFFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4Mzg4CWZpbGU6YXNvbV8wLjIuMTQtY2FuYXJ5LjM3X3g2NF9lbi1VUy5tc2kKWldaeFZFRjM4Q3htN1VQenFkOXNzQnRUcHhzMGJNbEZNS2t6QnY0b0wwU1lySlBaMUhTVXNEOFVONVVTUEh3SzRIVXRFdVBKNTAvUjBrbjFVSEhQREE9PQo=",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_0.2.14-canary.37_x64_en-US.msi"
-    },
-    "windows-x86_64-msi": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRk5DMWdDMFZRSnh6b1Y3dGc1RmtsemZzSGdyTjBtQVZ2QXQyQkd1Unk1YWQzcHpnd3VOQWZuVTVidlR2MWZRM29rZ3FXd3QwTk4zMExNbjdWcjJLaFFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4Mzg4CWZpbGU6YXNvbV8wLjIuMTQtY2FuYXJ5LjM3X3g2NF9lbi1VUy5tc2kKWldaeFZFRjM4Q3htN1VQenFkOXNzQnRUcHhzMGJNbEZNS2t6QnY0b0wwU1lySlBaMUhTVXNEOFVONVVTUEh3SzRIVXRFdVBKNTAvUjBrbjFVSEhQREE9PQo=",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_0.2.14-canary.37_x64_en-US.msi"
-    },
-    "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRktveUowSEhERlpPUXZCdFZoT3hNZHV0eE82SllYeEZYUHE0M3djMXY1ajZUeTBSRGFxN3ROdUF2eE5rY3dIMURxT21oMlZrUjJZVTJsZjM5d1VmcFFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4Mzg4CWZpbGU6YXNvbV8wLjIuMTQtY2FuYXJ5LjM3X3g2NC1zZXR1cC5leGUKb045OTU3ZlF4WGpvUmJLeVJoencrcmJsOWl5eUthRXlWNG9OaDdtV1JKQlRwbW9HSGQ5NmpnRU9WQWNGaDNMU0h1UnN2U1hOV0hzM0dTV2xhV0dyQXc9PQo=",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_0.2.14-canary.37_x64-setup.exe"
-    },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkkwK21mRGhNbmY3eUtHWE1Jd3dERTZPRnJ0b2UybUh3NlZSUFhDQm1pemk4aFYwcTY4VXpNSTljd1Rab2V1TVdYM3g0V2FaRVdqRXV0NC8vcktyZHdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4NDIxCWZpbGU6YXNvbV8wLjIuMTQtY2FuYXJ5LjM3X2FtZDY0LkFwcEltYWdlCnRMOVRVaERWdHVpVkEra2NuMllnMmcreEY4UWd5Z2FTK3RpVDBaOEpsRE9oMXU2ZUdmWXZESmZETklZT1diTDF1UklsU3RuYVlNQU1aTEU4a1hVQ0RBPT0K",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_0.2.14-canary.37_amd64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRklZSUllRXpaZ01najh6ZklvVitQc2lmSm1HQ3RBZy9XUWp5VWxKZnNaTFdlQ3FLSG4wS0pBV2hKdkpRY3FjeXhCNThPYWRWTnFqR2FQWkNiTkppaHdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1MTE4CWZpbGU6YXNvbV8wLjIuMTUtY2FuYXJ5LjM5X2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4yLjE1LWNhbmFyeS4zOQpablBkYTF2aFN2YlJqdFVnS09SNXVTSTMzN0JqM1g0ZnRRTU5xNS9sYlBCNWt2RXdzemNFcEhRdWtUTVBNMURSb0hQVW10dEpUTElKNTcxdjhpZEVEZz09Cg==",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/905995977"
     },
     "linux-x86_64-appimage": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkkwK21mRGhNbmY3eUtHWE1Jd3dERTZPRnJ0b2UybUh3NlZSUFhDQm1pemk4aFYwcTY4VXpNSTljd1Rab2V1TVdYM3g0V2FaRVdqRXV0NC8vcktyZHdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4NDIxCWZpbGU6YXNvbV8wLjIuMTQtY2FuYXJ5LjM3X2FtZDY0LkFwcEltYWdlCnRMOVRVaERWdHVpVkEra2NuMllnMmcreEY4UWd5Z2FTK3RpVDBaOEpsRE9oMXU2ZUdmWXZESmZETklZT1diTDF1UklsU3RuYVlNQU1aTEU4a1hVQ0RBPT0K",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_0.2.14-canary.37_amd64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRklZSUllRXpaZ01najh6ZklvVitQc2lmSm1HQ3RBZy9XUWp5VWxKZnNaTFdlQ3FLSG4wS0pBV2hKdkpRY3FjeXhCNThPYWRWTnFqR2FQWkNiTkppaHdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1MTE4CWZpbGU6YXNvbV8wLjIuMTUtY2FuYXJ5LjM5X2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4yLjE1LWNhbmFyeS4zOQpablBkYTF2aFN2YlJqdFVnS09SNXVTSTMzN0JqM1g0ZnRRTU5xNS9sYlBCNWt2RXdzemNFcEhRdWtUTVBNMURSb0hQVW10dEpUTElKNTcxdjhpZEVEZz09Cg==",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/905995977"
     },
     "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkpIbEZBTVRwaDErWC83R1JDQ0RjNUtMVjdDU0xSb3FJVHNvWGpnUmxXOERTbG0xb2pGVmdJMXhyZmUwR29OQjlJMkV2SWFHemh4L2ozQXBQV05LV0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4NDIxCWZpbGU6YXNvbV8wLjIuMTQtY2FuYXJ5LjM3X2FtZDY0LmRlYgp6ZEVvNnMyd0JNSk9JMjVXdzNWTjlXTEJlaVVpZ1hGT1hpZzRKWWtXcUpsMi80THZVZ3gvQit1cUp1M24xS1JINnZpV01tWGZNUEVmMTd3MlFGMHNBUT09Cg==",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_0.2.14-canary.37_amd64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkt6ZUZWdGtwTnFHcFhFeXBRNUNuZ2xGVlVPVCtDMFJsMnpIc2x0M0c4ekc5Qm5yYXZTMkVGbnhOUUQxWFhKMnRoZWl0YjhvQmp5S2ZCb3p5R3loWGc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1MTE4CWZpbGU6YXNvbV8wLjIuMTUtY2FuYXJ5LjM5X2FtZDY0LmRlYgl2ZXJzaW9uOjAuMi4xNS1jYW5hcnkuMzkKcHV2Skg5VkZISFJOMDh4WnYxY2U5NlhuK3NkVWVua2QySkYycVlWR2JLc3ArVUZjZGdMU3IrTWIxZ3hiZmkvTnNEWkh1Z0NRQXdFZWx6d1BTWVk5REE9PQo=",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/905995690"
     },
     "linux-x86_64-rpm": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkk1UzgreXFVWWtSNjZDbWF5d0hwaG9id3dpaEZYVFNpVUZYT2JkZXF3RTZRamcyRFVsV25neW01Y2hON3FHbS8yUUg0YThMQnJ6czk5VExLVTVYYUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4NDIxCWZpbGU6YXNvbS0wLjIuMTQtY2FuYXJ5LjM3LTEueDg2XzY0LnJwbQpBbXdENHBmMEdHS21HcVBpY2ZzUE5vTk1IVzdKWlpkcG9YR1U1ZUxhT202NzRJMktTM0dLREFYcVlGa3FhR3BtRWVkNHRudTFVMy9oZDg4Vk1FUmdCZz09Cg==",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom-0.2.14-canary.37-1.x86_64.rpm"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkFtb1AyR1U4ZUw2cE5FQ0RYNHpvT2pGbkthVU9GdThBcEh1WGI0N0JLS1Urak9LblRINDlwbUxDbURkWjlNTkNQWjA3Wkx3MDg4VFlXS3ozUzVjaEE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1MTE4CWZpbGU6YXNvbS0wLjIuMTUtY2FuYXJ5LjM5LTEueDg2XzY0LnJwbQl2ZXJzaW9uOjAuMi4xNS1jYW5hcnkuMzkKWVdNTU1oUWZOUWpGYVgxOWgyYUYzdGZFaU5iMWhxQ1BwOHRTTDROMWJrTFo0aWhvb0gxZURmdzlPMElxS0puaHh4dmx3Z0xFVElWcExUWXpnT1A2QVE9PQo=",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/905995852"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkhYTUM1dDA2TllabTVBRGQyVmFuYWtBMEwzU0tXblBYc0lsODJBVTI4d0NQQXRETnN0MjgydGxqTGV1U0VOZDZSeDlYaXQyMThJc0lSNTM5US9MYmdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4NTE0CWZpbGU6YXNvbS5hcHAudGFyLmd6CmYxWTdyREM1TmRaYmNNRnlkQm1vREN6ZTlHakhQZUJ6TVpic0pIYnRSbHQweVQ1OHMxOHpRZVQxVG9DMHZhL0labVVTUHRCVEtSOWNQek5yVlI3bUJnPT0K",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkQxb3BJbGJCUEUxb2ErWnJHLzkzNTM5dFpUL1kzRjdZcHJ3blgrQTNoNVZCRDQ0dm5CdTluKyt0aGxwZmJiYk1qbnU0bFRidmpJV3MweUR2SGlSSXdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1MTM0CWZpbGU6YXNvbS5hcHAudGFyLmd6CXZlcnNpb246MC4yLjE1LWNhbmFyeS4zOQpGTmVWWHYrc2RSM2NEYXBhZExYTTJHamdvd0V2WEVPcUtrTzFjbzFpVVlhd2Q4eHUyV2ZCUW1hY2c2d1B5NXBMV3B6U3lQTlBEYnVBWG9kaCtLSmlDQT09Cg==",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/905996661"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkhYTUM1dDA2TllabTVBRGQyVmFuYWtBMEwzU0tXblBYc0lsODJBVTI4d0NQQXRETnN0MjgydGxqTGV1U0VOZDZSeDlYaXQyMThJc0lSNTM5US9MYmdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTk4NTE0CWZpbGU6YXNvbS5hcHAudGFyLmd6CmYxWTdyREM1TmRaYmNNRnlkQm1vREN6ZTlHakhQZUJ6TVpic0pIYnRSbHQweVQ1OHMxOHpRZVQxVG9DMHZhL0labVVTUHRCVEtSOWNQek5yVlI3bUJnPT0K",
-      "url": "https://github.com/illkle/asom/releases/download/app-v0.2.14-canary.37/asom_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkQxb3BJbGJCUEUxb2ErWnJHLzkzNTM5dFpUL1kzRjdZcHJ3blgrQTNoNVZCRDQ0dm5CdTluKyt0aGxwZmJiYk1qbnU0bFRidmpJV3MweUR2SGlSSXdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1MTM0CWZpbGU6YXNvbS5hcHAudGFyLmd6CXZlcnNpb246MC4yLjE1LWNhbmFyeS4zOQpGTmVWWHYrc2RSM2NEYXBhZExYTTJHamdvd0V2WEVPcUtrTzFjbzFpVVlhd2Q4eHUyV2ZCUW1hY2c2d1B5NXBMV3B6U3lQTlBEYnVBWG9kaCtLSmlDQT09Cg==",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/905996661"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRko0U055bVpPbnA2QlFoYWVhZG9Ca2N1dUpSaGQvbGpSVWtKT0hQWHE1VWR4a21aY1RXSjI0TFFFVmNxdmNJMTY3TmtZbDF6c2tKblM0bGVTQUdMV1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1Mjk3CWZpbGU6YXNvbV8wLjIuMTUtY2FuYXJ5LjM5X3g2NF9lbi1VUy5tc2kJdmVyc2lvbjowLjIuMTUtY2FuYXJ5LjM5ClVKL2NNT25pNTRLRGZpQVplOGJxT2Q4REUvZk9ETEZUdTF1WFFLNXJPY1YyMi9GdENnZVBndWNPRDBUOWM2eDFCQXVnTzR2eFhqT3ZkOFpBd3B0OUJnPT0K",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/906006553"
+    },
+    "windows-x86_64-msi": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRko0U055bVpPbnA2QlFoYWVhZG9Ca2N1dUpSaGQvbGpSVWtKT0hQWHE1VWR4a21aY1RXSjI0TFFFVmNxdmNJMTY3TmtZbDF6c2tKblM0bGVTQUdMV1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1Mjk3CWZpbGU6YXNvbV8wLjIuMTUtY2FuYXJ5LjM5X3g2NF9lbi1VUy5tc2kJdmVyc2lvbjowLjIuMTUtY2FuYXJ5LjM5ClVKL2NNT25pNTRLRGZpQVplOGJxT2Q4REUvZk9ETEZUdTF1WFFLNXJPY1YyMi9GdENnZVBndWNPRDBUOWM2eDFCQXVnTzR2eFhqT3ZkOFpBd3B0OUJnPT0K",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/906006553"
+    },
+    "windows-x86_64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTXhQL084MmdLRkl0UG9OelVYSE5Qc29VdExqb2pnS1c3OXNqK3prbmoxcnZkR1Q2eCtqNmpXcmxxMi9ibm1NbE1PazByTzRmdWFkV0JQMTFtemtObzhJbU85d0lsaHdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njg1Mjk3CWZpbGU6YXNvbV8wLjIuMTUtY2FuYXJ5LjM5X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjIuMTUtY2FuYXJ5LjM5CmwvWklNVVZMWisvUExZWVpKbEFMUERDZE00YzJKc1NrTkNxaHBJMlRiR3J2Zng3QVhNQy8wOVNpd0xDVkNIQlducFdmaTRpRE9oOGc4S2dLcWt2aUFnPT0K",
+      "url": "https://api.github.com/repos/illkle/asom/releases/assets/906006663"
     }
   },
-  "commit": "097af4362880ed5b391025b8f1e0191a9623f5a0"
+  "commit": "21ba1845572c06004d78f1e528269c67d84c1fd3"
 }
