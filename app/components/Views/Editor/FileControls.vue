@@ -118,7 +118,7 @@ import {
   PencilIcon,
   Trash2Icon,
 } from '@lucide/vue';
-import type { useFileEditorV2 } from '~/composables';
+import type { useFileEditorV2 } from '~/composables/data/useFileEditor';
 
 const props = defineProps({
   opened: {

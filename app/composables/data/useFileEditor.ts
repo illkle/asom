@@ -5,8 +5,9 @@ import { cloneDeep, throttle } from 'lodash-es';
 import type { ShallowRef } from 'vue';
 
 import { c_read_file_by_path, c_save_file } from '~/api/tauriActions';
+import { useRootPathInjectSafe } from '~/composables/data/providers';
 import { useTabsStoreV2, type IOpened } from '~/composables/stores/useTabsStoreV2';
-import { useTipTap } from '~/composables/useTipTap';
+import { useMarkdownEditor } from '~/composables/useMarkdownEditor';
 
 /** Creates editable ref from query data. Allows for two way sync using remote(file) write timestamp to resolve conflicts.
  * Important notes:
@@ -115,17 +116,13 @@ export const useFileEditorV2 = (
 
   const changesTracker = ref(0);
 
-  const {
-    sourceMode,
-    getEditorState,
-    createOrUpdateEditor,
-    editor: tiptapEditor,
-  } = useTipTap({
+  const markdownEditor = useMarkdownEditor(
     editorTemplateRef,
-    onChange: () => {
+    () => {
       changesTracker.value++;
     },
-  });
+    useRootPathInjectSafe(),
+  );
 
   const { editableProxy, performUpdate, lastSyncedTimestamp } = useSyncedValue({
     changesTracker,
@@ -135,14 +132,14 @@ export const useFileEditorV2 = (
       v.record.record.modified = ts.getTime();
     },
     onExternalUpdate: (v) => {
-      createOrUpdateEditor(v?.record.record.markdown ?? '');
+      markdownEditor.load(v?.record.record.markdown ?? '');
     },
     getKey: (v) => v.record.record.path ?? '',
     updater: async (v, args?: { forced?: boolean }) => {
       if (!v) throw new Error('No value to save');
 
       const data = v.record;
-      if (!sourceMode.value) data.record.markdown = getEditorState() ?? data.record.markdown;
+      data.record.markdown = markdownEditor.read() ?? data.record.markdown;
       const res = await c_save_file({
         record: data.record,
         forced: args?.forced,
@@ -207,7 +204,6 @@ export const useFileEditorV2 = (
     lastSyncedTimestamp,
     onRename,
     somethingPending,
-    tiptapEditor,
-    sourceMode,
+    markdownEditor,
   };
 };

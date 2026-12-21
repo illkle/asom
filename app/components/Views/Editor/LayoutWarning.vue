@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import type { IDynamicItem } from '~/components/Modules/DynamicView/helpers';
+import type { useFileEditorV2 } from '~/composables/data/useFileEditor';
 import { useTabsStoreV2 } from '~/composables/stores/useTabsStoreV2';
 
 const props = defineProps<{

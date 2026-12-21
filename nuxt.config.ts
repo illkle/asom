@@ -25,7 +25,7 @@ export default defineNuxtConfig({
     componentDir: './app/components/ui',
   },
 
-  css: ['~/assets/css/app.css', '~/assets/css/tiptap.css'],
+  css: ['~/assets/css/app.css', '~/assets/css/markdown.css'],
 
   typescript: {},
 

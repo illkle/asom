@@ -1,0 +1,22 @@
+.markdown-editor > .cm-editor {
+  color-scheme: light;
+  background-color: var(--background);
+  color: var(--foreground);
+  --cm-lp-text: var(--foreground);
+  --cm-lp-border: var(--border);
+  --cm-lp-muted: var(--muted-foreground);
+  --cm-lp-selection: var(--selection);
+}
+
+.dark .markdown-editor > .cm-editor {
+  color-scheme: dark;
+}
+
+.markdown-editor > .cm-editor.cm-focused {
+  outline: none;
+}
+
+.markdown-editor > .cm-editor > .cm-scroller > .cm-content {
+  min-height: 16rem;
+  padding-bottom: 3rem;
+}

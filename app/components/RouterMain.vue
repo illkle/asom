@@ -68,7 +68,6 @@
 <script setup lang="ts">
 import ApiCredentials from '~/components/Api/ApiCredentials.vue';
 import GoodreadsImporter from '~/components/Api/Goodreads/GoodreadsImporter.vue';
-import RecordEditor from '~/components/Views/Editor/RecordEditor.vue';
 import ListViewWrapper from '~/components/Views/List/ListViewWrapper.vue';
 import ApiConnection from '~/components/Views/Schema/ApiConnection/ApiConnection.vue';
 import SchemaFieldsEditor from '~/components/Views/Schema/EditSchema/EditSchemaPage.vue';
@@ -78,6 +77,9 @@ import { useTabsStoreV2 } from '~/composables/stores/useTabsStoreV2';
 import TestPage from './__preview/TestPage.vue';
 import PageError from './Modules/PageError.vue';
 
+const RecordEditor = defineAsyncComponent(
+  () => import('~/components/Views/Editor/RecordEditor.vue'),
+);
 const tabsStore = useTabsStoreV2();
 
 const isFirstTab = computed(() => {

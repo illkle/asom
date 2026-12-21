@@ -27,20 +27,8 @@
         class="py-2"
       />
 
-      <template v-if="fileEditor.sourceMode.value && fileEditor.editableProxy.value">
-        <p class="my-2 text-sm text-muted-foreground">
-          Editing Markdown source to preserve formatting the visual editor doesn't support.
-        </p>
-        <textarea
-          v-model="fileEditor.editableProxy.value.record.record.markdown"
-          aria-label="Markdown source"
-          class="w-full min-h-64 field-sizing-content rounded-md border p-3 font-mono text-sm"
-        ></textarea>
-      </template>
-      <template v-else>
-        <EditorCommands :file-editor="fileEditor" class="mt-2 sticky top-11" />
-        <div ref="editorWrapper" class="grow min-h-64 flex items-stretch"></div>
-      </template>
+      <EditorCommands :editor="fileEditor.markdownEditor" class="mt-2 sticky top-11" />
+      <div ref="editorWrapper" class="markdown-editor mt-3 min-h-64"></div>
     </div>
   </div>
 </template>
@@ -52,7 +40,7 @@ import { path } from '@tauri-apps/api';
 import { computedAsync } from '@vueuse/core';
 import LoaderForPage from '~/components/Modules/LoaderForPage.vue';
 import EditorCommands from '~/components/Views/Editor/EditorCommands.vue';
-import { useFileEditorV2 } from '~/composables';
+import { useFileEditorV2 } from '~/composables/data/useFileEditor';
 import {
   useScrollRestorationOnMount,
   useScrollWatcher,
