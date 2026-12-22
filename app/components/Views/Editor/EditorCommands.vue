@@ -3,18 +3,18 @@
     v-if="state"
     role="group"
     aria-label="Markdown editor controls"
-    class="@container flex flex-wrap items-center gap-0.5 border-b bg-background py-1.5 text-foreground/75 z-20"
+    class="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background p-1.5 shadow-lg shadow-background z-20"
     @mousedown.prevent
   >
     <template v-for="group in groups" :key="group[0].command">
-      <div class="flex items-center pr-1 @2xl:pr-3">
+      <div class="flex items-center border-r border-border pr-1">
         <Button
           v-for="item in group"
           :key="item.command"
-          variant="ghost"
+          variant="toggle"
           size="sm"
-          class="size-7 @2xl:size-8"
-          :class="{ 'bg-action/10 text-action': active.has(item.command) }"
+          class="size-8"
+          :class="{ 'bg-secondary': active.has(item.command) }"
           :aria-label="item.label"
           :title="item.label"
           @click="run(item.command)"
@@ -24,9 +24,9 @@
       </div>
     </template>
     <Button
-      variant="ghost"
+      variant="toggle"
       size="sm"
-      class="size-7 @2xl:size-8"
+      class="size-8"
       :disabled="!canUndo"
       title="Undo"
       aria-label="Undo"
@@ -35,9 +35,9 @@
       <Undo />
     </Button>
     <Button
-      variant="ghost"
+      variant="toggle"
       size="sm"
-      class="size-7 @2xl:size-8"
+      class="size-8"
       :disabled="!canRedo"
       title="Redo"
       aria-label="Redo"
@@ -48,14 +48,14 @@
     <Button
       variant="ghost"
       size="sm"
-      class="ml-auto @max-2xl:size-7 text-action hover:text-action text-[13px]"
+      class="ml-auto"
       :aria-pressed="source"
       :title="source ? 'Switch to Live Preview' : 'Edit Markdown source'"
       @click="run('mode')"
     >
       <FileCode v-if="source" />
       <Eye v-else />
-      <span class="sr-only @2xl:not-sr-only">{{ source ? 'Source' : 'Live Preview' }}</span>
+      {{ source ? 'Source' : 'Live Preview' }}
     </Button>
   </div>
 </template>

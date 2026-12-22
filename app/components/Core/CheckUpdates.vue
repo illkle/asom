@@ -1,13 +1,7 @@
 <template>
   <Popover>
     <PopoverTrigger as-child>
-      <Button
-        variant="ghost"
-        size="sm"
-        class="h-7 min-w-0 max-w-[60%] shrink has-[>svg]:px-1 text-xs text-muted-foreground"
-        :title="currentVersion"
-        aria-label="App updates"
-      >
+      <Button variant="ghost" size="sm" class="h-7 w-full text-xs" aria-label="App updates">
         <LoaderCircle v-if="installing" class="animate-spin" />
         <TriangleAlert v-else-if="error" />
         <ArrowDownCircle v-else-if="available" class="text-primary" />

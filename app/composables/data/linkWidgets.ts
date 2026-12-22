@@ -45,7 +45,6 @@ class Attachment extends WidgetType {
     container.className = 'asom-attachment';
     const button = doc.createElement('button');
     button.type = 'button';
-    button.className = 'asom-file-link';
     button.title = 'Open ' + this.target;
     button.textContent = this.label;
     button.addEventListener('click', () => this.open(this.target, this.obsidian, this.vault));
@@ -58,7 +57,7 @@ class Attachment extends WidgetType {
         .then((src) => {
           if (!src || signal.aborted) return;
           if (kind === 'audio') {
-            container.classList.add('asom-audio');
+            container.className = 'asom-audio';
             button.remove();
             render(
               h(AudioAttachment, {

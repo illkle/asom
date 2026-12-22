@@ -2,7 +2,6 @@
   color-scheme: light;
   background-color: var(--background);
   color: var(--foreground);
-  --cm-lp-accent: var(--action);
   --cm-lp-text: var(--foreground);
   --cm-lp-border: var(--border);
   --cm-lp-muted: var(--muted-foreground);
@@ -30,7 +29,7 @@
   vertical-align: middle;
 }
 
-.markdown-editor .asom-attachment .asom-file-link {
+.markdown-editor .asom-attachment button {
   cursor: pointer;
   text-decoration: underline;
   color: var(--cm-lp-accent);
@@ -38,7 +37,7 @@
   text-align: left;
 }
 
-.markdown-editor .asom-attachment :is(video, iframe) {
+.markdown-editor .asom-attachment :is(audio, video, iframe) {
   max-width: 100%;
   margin-block: 0.5rem;
   border-radius: var(--radius);
@@ -52,15 +51,4 @@
 .markdown-editor .asom-attachment iframe {
   height: 28rem;
   border: 1px solid var(--border);
-}
-
-.markdown-editor .asom-audio {
-  width: min(25rem, 100%);
-}
-.markdown-editor :is(.cm-lp-internal, .asom-file-link, .cm-lp-link) {
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-}
-.markdown-editor :is(.cm-lp-internal, .asom-file-link, .cm-lp-link):hover {
-  text-decoration-color: currentColor;
 }

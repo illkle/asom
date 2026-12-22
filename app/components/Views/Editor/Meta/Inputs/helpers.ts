@@ -8,7 +8,7 @@ export const textInputVariants = cva({
       Hidden: 'bg-transparent border-transparent dark:bg-transparent dark:border-transparent ',
     },
     size: {
-      L: 'text-3xl md:text-3xl h-auto flex tracking-tight px-0 rounded-none bg-transparent dark:bg-transparent border-transparent shadow-none hover:border-b-border focus-visible:border-transparent focus-visible:border-b-action focus-visible:ring-0',
+      L: 'text-4xl md:text-4xl h-auto flex',
       M: 'text-xl md:text-xl h-auto',
       S: 'text-xs h-fit',
     },

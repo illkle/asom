@@ -1,9 +1,5 @@
 <template>
-  <PageTemplate
-    :data-pending="pending && !settings"
-    tab-title="Links & attachments"
-    class="link-settings"
-  >
+  <PageTemplate :data-pending="pending && !settings" tab-title="Links & attachments">
     <template #title>Links &amp; attachments</template>
     <p v-if="error" role="alert" class="mb-3 text-sm text-destructive">{{ error }}</p>
     <fieldset v-if="settings" :disabled="pending" class="@container min-w-0 pb-8 text-sm">
@@ -22,11 +18,7 @@
               @click="save({ type: 'refresh' })"
               ><RefreshCw
             /></Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              class="text-action hover:bg-action/10 hover:text-action"
-              @click="save({ type: 'addFolder' })"
+            <Button size="sm" variant="ghost" @click="save({ type: 'addFolder' })"
               ><Plus /> Add folder</Button
             >
           </div>
@@ -80,13 +72,13 @@
                 :aria-labelledby="kind + ' ' + kind + '-app'"
                 variant="ghost"
                 size="sm"
-                class="max-w-[60%] text-action hover:text-action hover:bg-action/10 data-[state=open]:bg-action/10"
+                class="max-w-[60%] data-[state=open]:bg-accent"
               >
                 <span class="truncate">{{ appLabel(settings[kind]) }}</span>
                 <ChevronsUpDown class="size-3.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-56 rounded-xl p-1.5 shadow-xl">
+            <DropdownMenuContent align="end" class="w-56">
               <template v-for="choice in apps(kind)" :key="choice">
                 <DropdownMenuSeparator v-if="choice === 'pick'" />
                 <DropdownMenuItem
@@ -94,7 +86,6 @@
                   @select="save({ type: 'application', markdown: kind === 'markdown', choice })"
                 >
                   <Check
-                    class="text-action"
                     :class="{
                       invisible:
                         choice !== settings[kind] &&
@@ -117,11 +108,11 @@
             :model-value="settings.options[key]"
             :disabled="pending"
             :aria-label="labels[key]"
-            class="inline-flex h-5 w-[34px] shrink-0 items-center rounded-full bg-muted-foreground/50 p-0.5 outline-offset-2 transition-colors data-[state=checked]:bg-action dark:data-[state=checked]:bg-[#7867dc]"
+            class="inline-flex h-5 w-[34px] shrink-0 items-center rounded-full bg-muted-foreground/50 p-0.5 outline-offset-2 transition-colors data-[state=checked]:bg-primary"
             @update:model-value="toggle(key, $event)"
           >
             <SwitchThumb
-              class="size-4 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[14px]"
+              class="size-4 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-[14px]"
             />
           </SwitchRoot>
         </label>
@@ -132,7 +123,6 @@
         <div class="mt-3 grid grid-cols-2 @md:grid-cols-4 gap-3">
           <label v-for="key in previews" :key="key" class="flex min-h-7 items-center gap-2">
             <Checkbox
-              class="data-[state=checked]:bg-action data-[state=checked]:border-action data-[state=checked]:text-background"
               :model-value="settings.options[key]"
               @update:model-value="toggle(key, $event === true)"
             />
@@ -148,20 +138,6 @@
 </template>
 
 <style scoped>
-.link-settings {
-  padding-inline: 1.5rem;
-}
-.link-settings :deep(> div) {
-  max-width: 42rem;
-  padding-top: 2rem;
-}
-.link-settings :deep(h1) {
-  font-family: inherit;
-  font-size: clamp(1.25rem, 3vw, 1.75rem);
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  white-space: normal;
-}
 section {
   margin-top: 1.5rem;
 }
@@ -172,7 +148,6 @@ section + section {
 h2 {
   font-size: 1rem;
   font-weight: 600;
-  letter-spacing: -0.015em;
 }
 </style>
 

@@ -28,7 +28,7 @@
       />
 
       <Dialog :open="!!choices.length" @update:open="!$event && fileEditor.links.dismiss()">
-        <DialogContent class="gap-3 rounded-2xl bg-popover p-3 shadow-2xl sm:max-w-md">
+        <DialogContent class="gap-3 p-3 sm:max-w-md">
           <DialogHeader class="gap-1 px-3 pt-2 pr-7">
             <DialogTitle class="break-all leading-snug">{{ choiceName }}</DialogTitle>
             <DialogDescription>Choose which file to open.</DialogDescription>
@@ -40,10 +40,10 @@
               :key="match.path"
               :title="match.path"
               :aria-label="match.path"
-              class="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-accent focus-visible:bg-action/10 focus-visible:outline-none"
+              class="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring"
               @click="fileEditor.links.choose(match)"
             >
-              <Folder class="size-5 shrink-0 text-action" />
+              <Folder class="size-5 shrink-0 text-foreground" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{{ folder }}</span>
                 <span class="block break-all text-[13px] text-muted-foreground">{{
@@ -51,14 +51,14 @@
                 }}</span>
               </span>
               <ChevronRight
-                class="size-4 shrink-0 text-muted-foreground group-focus-visible:text-action"
+                class="size-4 shrink-0 text-muted-foreground group-focus-visible:text-foreground"
               />
             </button>
           </div>
         </DialogContent>
       </Dialog>
       <EditorCommands :editor="fileEditor.markdownEditor" class="mt-2 sticky top-11" />
-      <div ref="editorWrapper" class="markdown-editor mt-4 -ml-5 min-h-64"></div>
+      <div ref="editorWrapper" class="markdown-editor mt-3 min-h-64"></div>
     </div>
   </div>
 </template>

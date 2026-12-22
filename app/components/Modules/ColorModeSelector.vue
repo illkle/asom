@@ -1,30 +1,20 @@
 <template>
-  <RadioGroupRoot
-    v-model="colorMode.preference"
-    class="flex text-muted-foreground"
-    aria-label="Appearance"
-  >
+  <RadioGroupRoot v-model="colorMode.preference" class="flex border rounded-md">
     <RadioGroupItem
       value="light"
-      aria-label="Light theme"
-      title="Light theme"
-      class="data-[state=checked]:bg-background data-[state=checked]:text-action data-[state=checked]:shadow-xs size-7 flex items-center justify-center rounded-md hover:text-foreground"
+      class="data-[state=checked]:bg-accent grow flex items-center justify-center rounded-md py-1"
     >
       <SunIcon :size="16" />
     </RadioGroupItem>
     <RadioGroupItem
       value="system"
-      aria-label="System theme"
-      title="System theme"
-      class="data-[state=checked]:bg-background data-[state=checked]:text-action data-[state=checked]:shadow-xs size-7 flex items-center justify-center rounded-md hover:text-foreground"
+      class="data-[state=checked]:bg-accent grow flex items-center justify-center rounded-md py-1"
     >
       <SunMoonIcon :size="16" />
     </RadioGroupItem>
     <RadioGroupItem
       value="dark"
-      aria-label="Dark theme"
-      title="Dark theme"
-      class="data-[state=checked]:bg-background data-[state=checked]:text-action data-[state=checked]:shadow-xs size-7 flex items-center justify-center rounded-md hover:text-foreground"
+      class="data-[state=checked]:bg-accent grow flex items-center justify-center rounded-md py-1"
     >
       <MoonIcon :size="16" />
     </RadioGroupItem>

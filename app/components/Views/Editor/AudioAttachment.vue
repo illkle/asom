@@ -27,7 +27,7 @@
     <span class="min-w-0 flex-1">
       <button
         type="button"
-        class="flex max-w-full items-center gap-2 font-medium hover:text-action"
+        class="flex max-w-full items-center gap-2 font-medium hover:text-primary"
         :title="'Open ' + target"
         @click="emit('open')"
       >
@@ -59,7 +59,7 @@
     </span>
     <button
       v-if="!failed"
-      class="grid size-7 place-items-center text-muted-foreground hover:text-action"
+      class="grid size-7 place-items-center text-muted-foreground hover:text-primary"
       type="button"
       :aria-label="muted ? 'Unmute' : 'Mute'"
       @click="muted = !muted"
@@ -120,11 +120,11 @@ onBeforeUnmount(() => {
   gap: 12px;
   width: min(25rem, 100%);
   padding: 10px 12px;
-  border-radius: 12px;
-  font:
-    14px/1.45 system-ui,
-    sans-serif;
-  background: color-mix(in srgb, var(--action) 7%, var(--background));
+  vertical-align: middle;
+  border-radius: var(--radius);
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--muted);
   color: var(--foreground);
 }
 button {
@@ -136,11 +136,11 @@ button {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  color: var(--background);
-  background: var(--action);
+  color: var(--primary-foreground);
+  background: var(--primary);
 }
 .play:hover {
-  filter: brightness(1.12);
+  opacity: 0.9;
 }
 input[type='range'] {
   flex: 1;
@@ -150,8 +150,8 @@ input[type='range'] {
   appearance: none;
   background: linear-gradient(
       to right,
-      var(--action) var(--position),
-      color-mix(in srgb, var(--action) 34%, transparent) var(--position)
+      var(--primary) var(--position),
+      color-mix(in srgb, var(--primary) 34%, transparent) var(--position)
     )
     center / 100% 4px no-repeat;
   cursor: pointer;
@@ -161,14 +161,14 @@ input[type='range']::-webkit-slider-thumb {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--action);
+  background: var(--primary);
 }
 input[type='range']:disabled {
   opacity: 0.6;
   cursor: default;
 }
 :is(input, button):focus-visible {
-  outline: 2px solid var(--action);
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 </style>
