@@ -25,18 +25,22 @@
           <template v-else>
             <Button
               v-if="hasChildren"
-              :variant="isSelected ? 'default' : 'ghost'"
+              variant="ghost"
               size="sm"
               class="w-6.5 rounded-r-none duration-0"
+              :class="{ 'bg-action/10 text-action': isSelected }"
               @click="handleToggle"
             >
               <ChevronDown :size="12" :class="[!isExpanded && '-rotate-90']" />
             </Button>
             <Button
-              :variant="isSelected ? 'default' : 'ghost'"
+              variant="ghost"
               size="sm"
-              class="flex-1 w-full text-left justify-start duration-0"
-              :class="hasChildren && 'rounded-l-none pl-1.5'"
+              class="flex-1 min-w-0 text-left justify-start duration-0 font-normal"
+              :class="{
+                'rounded-l-none pl-1.5 font-semibold': hasChildren,
+                'bg-action/10 text-action': isSelected,
+              }"
               @click="ts.openNewThingFast({ _type: 'folder', _path: item.value.rawPath }, 'here')"
               @click.alt.exact="
                 ts.openNewThingFast({ _type: 'folder', _path: item.value.rawPath }, 'last')
@@ -45,7 +49,7 @@
                 ts.openNewThingFast({ _type: 'folder', _path: item.value.rawPath }, 'last')
               "
             >
-              <FolderIcon v-if="!hasChildren" :size="12" />
+              <FolderIcon class="text-muted-foreground" v-if="!hasChildren" :size="12" />
 
               <div class="overflow-hidden text-ellipsis whitespace-nowrap">
                 {{ item.value.name }}

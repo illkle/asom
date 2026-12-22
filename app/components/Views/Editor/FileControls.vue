@@ -9,8 +9,8 @@
 
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
-        <Button variant="outline" size="sm">
-          <EllipsisVerticalIcon :size="14" />
+        <Button variant="ghost" size="sm" aria-label="File actions">
+          <EllipsisIcon :size="14" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
@@ -99,26 +99,26 @@
 </template>
 
 <script setup lang="ts">
-import { useTabsStoreV2, type IOpened } from '~/composables/stores/useTabsStoreV2';
-import AddAndSearch from '../Add/AddAndSearch.vue';
-import BreadCrumbsList from './BreadCrumbsList.vue';
-import { path } from '@tauri-apps/api';
-import { c_delete_to_trash } from '~/api/tauriActions';
-import { makeFileAttrsFromApi, type APIEmitData } from '~/components/Api/makeFileFromApi';
-import type { ApiSettings } from '~/components/Api/apis';
-import { useRootPathInjectSafe } from '~/composables/data/providers';
-import { provideApiSaveInProgress } from '~/components/Api/base';
-import { handleOurErrorWithNotification } from '~/components/Core/Errors/errors';
 import {
   CloudDownloadIcon,
   EditIcon,
-  EllipsisVerticalIcon,
+  EllipsisIcon,
   EyeIcon,
   FolderIcon,
   PencilIcon,
   Trash2Icon,
 } from '@lucide/vue';
+import { path } from '@tauri-apps/api';
+import { c_delete_to_trash } from '~/api/tauriActions';
+import type { ApiSettings } from '~/components/Api/apis';
+import { provideApiSaveInProgress } from '~/components/Api/base';
+import { makeFileAttrsFromApi, type APIEmitData } from '~/components/Api/makeFileFromApi';
+import { handleOurErrorWithNotification } from '~/components/Core/Errors/errors';
+import { useRootPathInjectSafe } from '~/composables/data/providers';
 import type { useFileEditorV2 } from '~/composables/data/useFileEditor';
+import { useTabsStoreV2, type IOpened } from '~/composables/stores/useTabsStoreV2';
+import AddAndSearch from '../Add/AddAndSearch.vue';
+import BreadCrumbsList from './BreadCrumbsList.vue';
 
 const props = defineProps({
   opened: {

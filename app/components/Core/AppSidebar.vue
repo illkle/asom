@@ -1,24 +1,26 @@
 <template>
-  <Sidebar variant="floating" collapsible="offcanvas">
-    <SidebarContent class="">
+  <Sidebar variant="sidebar" collapsible="offcanvas">
+    <SidebarContent class="px-1 pt-1">
       <SidebarGroup v-if="!noSchemas" class="">
-        <div class="flex flex-row gap-1 w-full mb-4" :class="{ 'pl-16': isMac }">
+        <div class="flex justify-end gap-1 w-full mb-4" :class="{ 'pl-16': isMac }">
           <Button
             :disabled="!tabsStore.canGoBack"
+            aria-label="Back"
             data-button-back
             variant="ghost"
             size="sm"
-            class="flex-1 text-xs h-6"
+            class="size-7"
             @click="tabsStore.moveBack()"
           >
             <ArrowLeft :size="12" />
           </Button>
           <Button
             :disabled="!tabsStore.canGoForward"
+            aria-label="Forward"
             data-button-forward
             variant="ghost"
             size="sm"
-            class="flex-1 h-6 text-xs"
+            class="size-7"
             @click="tabsStore.moveForward()"
           >
             <ArrowRight :size="12" />
@@ -26,7 +28,11 @@
         </div>
 
         <RecordAdder class="">
-          <Button variant="outline" size="sm" class="w-full text-xs">
+          <Button
+            variant="ghost"
+            size="sm"
+            class="w-full justify-start text-action hover:text-action hover:bg-action/10"
+          >
             <PlusIcon :size="12" /> Create
           </Button>
         </RecordAdder>
@@ -45,7 +51,9 @@
       </SidebarGroup>
     </SidebarContent>
 
-    <SidebarFooter>
+    <SidebarFooter
+      class="gap-1 px-3 pb-3 text-sidebar-foreground/85 [&_[data-active=true]]:bg-action/10 [&_[data-active=true]]:text-action"
+    >
       <Collapsible v-if="!noSchemas" class="group">
         <CollapsibleContent>
           <SidebarMenuButton
@@ -84,20 +92,22 @@
       </Collapsible>
 
       <SidebarMenuButton
-        class="w-full"
-        variant="outline"
+        :is-active="tabsStore.openedItem?._type === 'settings'"
         @click="tabsStore.openNewThingFast({ _type: 'settings', _path: '' }, 'last')"
       >
         <CogIcon /> Root Path & Schemas
       </SidebarMenuButton>
       <SidebarMenuButton
         v-if="!noSchemas"
+        :is-active="tabsStore.openedItem?._type === 'settings/links'"
         @click="tabsStore.openNewThingFast({ _type: 'settings/links', _path: '' }, 'last')"
       >
         <LinkIcon /> Links &amp; attachments
       </SidebarMenuButton>
-      <ColorModeSelector />
-      <CheckUpdates />
+      <div class="mt-2 flex items-center justify-between border-t pt-2">
+        <ColorModeSelector />
+        <CheckUpdates />
+      </div>
     </SidebarFooter>
   </Sidebar>
 </template>

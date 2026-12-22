@@ -28,30 +28,43 @@
       />
 
       <Dialog :open="!!choices.length" @update:open="!$event && fileEditor.links.dismiss()">
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Choose a file</DialogTitle>
-            <DialogDescription>Several files match this link.</DialogDescription>
+        <DialogContent class="gap-3 rounded-2xl bg-popover p-3 shadow-2xl sm:max-w-md">
+          <DialogHeader class="gap-1 px-3 pt-2 pr-7">
+            <DialogTitle class="break-all leading-snug">{{ choiceName }}</DialogTitle>
+            <DialogDescription>Choose which file to open.</DialogDescription>
           </DialogHeader>
-          <div class="max-h-80 overflow-y-auto space-y-1">
-            <Button
-              v-for="match in choices"
+          <div class="max-h-80 overflow-y-auto">
+            <button
+              type="button"
+              v-for="{ match, folder, relative } in choiceRows"
               :key="match.path"
-              variant="outline"
-              class="h-auto w-full justify-start whitespace-normal break-all text-left"
+              :title="match.path"
+              :aria-label="match.path"
+              class="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-accent focus-visible:bg-action/10 focus-visible:outline-none"
               @click="fileEditor.links.choose(match)"
-              >{{ match.path }}</Button
             >
+              <Folder class="size-5 shrink-0 text-action" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">{{ folder }}</span>
+                <span class="block break-all text-[13px] text-muted-foreground">{{
+                  relative
+                }}</span>
+              </span>
+              <ChevronRight
+                class="size-4 shrink-0 text-muted-foreground group-focus-visible:text-action"
+              />
+            </button>
           </div>
         </DialogContent>
       </Dialog>
       <EditorCommands :editor="fileEditor.markdownEditor" class="mt-2 sticky top-11" />
-      <div ref="editorWrapper" class="markdown-editor mt-3 min-h-64"></div>
+      <div ref="editorWrapper" class="markdown-editor mt-4 -ml-5 min-h-64"></div>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
+import { ChevronRight, Folder } from '@lucide/vue';
 import { findReference, parseReference } from 'pickaxe-md/internal';
 import type { PropType } from 'vue';
 import { toast } from 'vue-sonner';
@@ -92,6 +105,25 @@ const editorWrapper = useTemplateRef('editorWrapper');
 const fileEditor = useFileEditorV2(props.opened, editorWrapper);
 
 const { choices } = fileEditor.links;
+const choiceName = computed(() => choices.value[0]?.path.split(/[/\\]/).pop());
+// Keep one shared parent for context. The full path remains available on hover.
+const choiceRows = computed(() => {
+  const paths = choices.value.map((match) => match.path.split(/[/\\]/));
+  const first = paths[0];
+  if (!first) return [];
+  let common = 0;
+  while (common < first.length - 1 && paths.every((parts) => parts[common] === first[common]))
+    common++;
+  return choices.value.map((match, index) => {
+    const parts = paths[index]!;
+    return {
+      match,
+      folder: parts.at(-2) || '/',
+      relative: parts.slice(Math.max(0, common - 1)).join('/'),
+    };
+  });
+});
+
 watch(fileEditor.markdownEditor.view, (view) => {
   const fragment = props.opened.details.linkFragment;
   if (!view || !fragment) return;

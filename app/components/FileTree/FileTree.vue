@@ -30,9 +30,14 @@ const selectedFolder = ref<FolderNode | undefined>(undefined);
 
 const s = useTabsStoreV2();
 
-const openedItem = computed(() =>
-  s.openedItem && s.openedItem._type === 'folder' ? { rawPath: s.openedItem._path } : undefined,
-);
+const openedItem = computed(() => {
+  const item = s.openedItem;
+  if (item?._type === 'folder') return { rawPath: item._path };
+  if (item?._type === 'file') {
+    const end = Math.max(item._path.lastIndexOf('/'), item._path.lastIndexOf('\\'));
+    if (end > 0) return { rawPath: item._path.slice(0, end) };
+  }
+});
 
 const handler = useFolderInvalidator();
 

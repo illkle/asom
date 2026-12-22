@@ -76,12 +76,12 @@ import { computed, onMounted, ref, watch } from 'vue';
 import TabVisual from './TabsSelectorTab.vue';
 
 import { useElementSize, useMouse } from '@vueuse/core';
+import { useSidebar } from '~/components/ui/sidebar';
 import {
   setupTabsHotkeys,
   useTabsStoreV2,
   type ITabEntry,
 } from '~/composables/stores/useTabsStoreV2';
-import { useSidebar } from '~/components/ui/sidebar';
 
 const store = useTabsStoreV2();
 
@@ -104,7 +104,7 @@ const widgetDiv = ref();
 const { width } = useElementSize(widgetDiv);
 
 const TAB_WIDTH_PX = computed(() =>
-  Math.floor(Math.min(width.value ? width.value / store.openedTabs.length : Infinity, 150)),
+  Math.floor(Math.min(width.value ? width.value / store.openedTabs.length : Infinity, 206)),
 );
 const TAB_MOVE_DURATION_MS = 300;
 

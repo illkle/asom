@@ -1,7 +1,9 @@
 import { Decoration, WidgetType, type EditorView } from '@codemirror/view';
 import type { CoreFeature } from 'pickaxe-md/core';
 import type { ImageResolver } from 'pickaxe-md/images';
+import { h, render } from 'vue';
 import type { LinkOptions } from '~/api/links';
+import AudioAttachment from '~/components/Views/Editor/AudioAttachment.vue';
 
 type Open = (target: string, obsidian: boolean, vault?: string) => void;
 type Media = 'audio' | 'video' | 'pdf';
@@ -43,6 +45,7 @@ class Attachment extends WidgetType {
     container.className = 'asom-attachment';
     const button = doc.createElement('button');
     button.type = 'button';
+    button.className = 'asom-file-link';
     button.title = 'Open ' + this.target;
     button.textContent = this.label;
     button.addEventListener('click', () => this.open(this.target, this.obsidian, this.vault));
@@ -54,6 +57,21 @@ class Attachment extends WidgetType {
       Promise.resolve(this.resolve(path, signal))
         .then((src) => {
           if (!src || signal.aborted) return;
+          if (kind === 'audio') {
+            container.classList.add('asom-audio');
+            button.remove();
+            render(
+              h(AudioAttachment, {
+                src,
+                label: this.label,
+                target: this.target,
+                onOpen: () => this.open(this.target, this.obsidian, this.vault),
+              }),
+              container,
+            );
+            view.requestMeasure();
+            return;
+          }
           const el = doc.createElement(kind === 'pdf' ? 'iframe' : kind);
           if (el instanceof HTMLIFrameElement) {
             el.title = this.label;
@@ -76,7 +94,8 @@ class Attachment extends WidgetType {
   }
   override destroy(dom: HTMLElement) {
     this.controller?.abort();
-    dom.querySelector('audio,video')?.removeAttribute('src');
+    if (dom.classList.contains('asom-audio')) render(null, dom);
+    dom.querySelector('video')?.removeAttribute('src');
   }
 }
 
