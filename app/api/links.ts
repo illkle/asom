@@ -1,10 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 export type LinkApplication = 'system' | 'obsidian' | 'vsCode' | { custom: string };
-export type LinkOptions = Record<
-  'inLibrary' | 'suggest' | 'images' | 'pdf' | 'audio' | 'video',
-  boolean
->;
+export type LinkOptions = Record<'images' | 'pdf' | 'audio' | 'video', boolean>;
 export interface LinkSettings {
   folders: string[];
   markdown: LinkApplication;

@@ -3,8 +3,6 @@
     <template #title>Links &amp; attachments</template>
     <p v-if="error" role="alert" class="mb-3 text-sm text-destructive">{{ error }}</p>
     <fieldset v-if="settings" :disabled="pending" class="@container min-w-0 pb-8 text-sm">
-      <p class="text-muted-foreground">These settings apply to this library on this device.</p>
-
       <section>
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2>Search folders</h2>
@@ -39,7 +37,9 @@
                 >Current library</span
               >
             </div>
-            <p class="break-all text-[13px] text-muted-foreground" dir="auto">{{ folder }}</p>
+            <p class="wrap-anywhere text-[13px] text-muted-foreground" :title="folder" dir="auto">
+              {{ folder }}
+            </p>
           </div>
           <Button
             v-if="folder !== root"
@@ -52,17 +52,14 @@
             ><X
           /></Button>
         </div>
-        <p class="mt-2 text-[13px] text-muted-foreground">
-          Includes subfolders. External files stay in place and are read-only in asom.
-        </p>
       </section>
 
       <section>
-        <h2 class="mb-2">Open links with</h2>
+        <h2 class="mb-3">Open links with</h2>
         <div
           v-for="kind in kinds"
           :key="kind"
-          class="flex min-h-10 items-center justify-between gap-3"
+          class="flex min-h-11 items-center justify-between gap-3"
         >
           <span :id="kind">{{ kind === 'markdown' ? 'Markdown files' : 'Other attachments' }}</span>
           <DropdownMenu>
@@ -70,12 +67,16 @@
               <Button
                 :id="kind + '-app'"
                 :aria-labelledby="kind + ' ' + kind + '-app'"
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                class="max-w-[60%] data-[state=open]:bg-accent"
+                class="w-56 max-w-[60%] justify-start gap-2 data-[state=open]:bg-accent"
               >
+                <component
+                  :is="appIcons[appChoice(settings[kind])]"
+                  class="text-muted-foreground"
+                />
                 <span class="truncate">{{ appLabel(settings[kind]) }}</span>
-                <ChevronsUpDown class="size-3.5" />
+                <ChevronsUpDown class="ml-auto size-3.5 text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-56">
@@ -85,63 +86,47 @@
                   class="min-h-8 gap-2"
                   @select="save({ type: 'application', markdown: kind === 'markdown', choice })"
                 >
-                  <Check
-                    :class="{
-                      invisible:
-                        choice !== settings[kind] &&
-                        !(choice === 'pick' && typeof settings[kind] === 'object'),
-                    }"
-                  />
+                  <component :is="appIcons[choice]" class="text-muted-foreground" />
                   {{ appNames[choice] }}
+                  <Check v-if="choice === appChoice(settings[kind])" class="ml-auto size-3.5" />
                 </DropdownMenuItem>
               </template>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <label
-          v-for="key in behavior"
-          :key="key"
-          class="flex min-h-10 items-center justify-between gap-3"
-        >
-          <span>{{ labels[key] }}</span>
-          <SwitchRoot
-            :model-value="settings.options[key]"
-            :disabled="pending"
-            :aria-label="labels[key]"
-            class="inline-flex h-5 w-[34px] shrink-0 items-center rounded-full bg-muted-foreground/50 p-0.5 outline-offset-2 transition-colors data-[state=checked]:bg-primary"
-            @update:model-value="toggle(key, $event)"
-          >
-            <SwitchThumb
-              class="size-4 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-[14px]"
-            />
-          </SwitchRoot>
-        </label>
       </section>
 
       <section>
         <h2>Inline previews</h2>
-        <div class="mt-3 grid grid-cols-2 @md:grid-cols-4 gap-3">
-          <label v-for="key in previews" :key="key" class="flex min-h-7 items-center gap-2">
-            <Checkbox
+        <div class="mt-3 grid @lg:grid-cols-2 gap-x-14 gap-y-1">
+          <label
+            v-for="{ key, label, icon } in previews"
+            :key="key"
+            class="flex min-h-10 items-center gap-3 cursor-pointer"
+          >
+            <component :is="icon" class="size-[18px] text-muted-foreground" />
+            <span class="flex-1">{{ label }}</span>
+            <SwitchRoot
               :model-value="settings.options[key]"
-              @update:model-value="toggle(key, $event === true)"
-            />
-            {{ labels[key] }}
+              :disabled="pending"
+              :aria-label="label"
+              class="inline-flex h-5 w-[34px] shrink-0 items-center rounded-full bg-muted-foreground/50 p-0.5 outline-offset-2 transition-colors data-[state=checked]:bg-primary"
+              @update:model-value="toggle(key, $event)"
+            >
+              <SwitchThumb
+                class="size-4 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-[14px]"
+              />
+            </SwitchRoot>
           </label>
         </div>
-        <p class="mt-2 text-[13px] text-muted-foreground">
-          Markdown embeds open in your external Markdown app.
-        </p>
       </section>
     </fieldset>
   </PageTemplate>
 </template>
 
 <style scoped>
-section {
-  margin-top: 1.5rem;
-}
 section + section {
+  margin-top: 1.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
 }
@@ -152,7 +137,23 @@ h2 {
 </style>
 
 <script setup lang="ts">
-import { Check, ChevronsUpDown, Folder, Library, Plus, RefreshCw, X } from '@lucide/vue';
+import {
+  AudioLines,
+  Check,
+  ChevronsUpDown,
+  FileText,
+  Film,
+  Folder,
+  FolderOpen,
+  Gem,
+  ImageIcon,
+  Library,
+  Monitor,
+  Plus,
+  RefreshCw,
+  SquareCode,
+  X,
+} from '@lucide/vue';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import { toast } from 'vue-sonner';
 import {
@@ -170,16 +171,14 @@ const settings = shallowRef<LinkSettings>();
 const pending = ref(false);
 const error = ref('');
 const kinds = ['markdown', 'attachments'] as const;
-const behavior = ['inLibrary', 'suggest'] as const;
-const previews = ['images', 'pdf', 'audio', 'video'] as const;
-const labels: Record<keyof LinkOptions, string> = {
-  inLibrary: 'Open library records in asom',
-  suggest: 'Suggest files when typing [[',
-  images: 'Images',
-  pdf: 'PDFs',
-  audio: 'Audio',
-  video: 'Video',
-};
+const previews = [
+  { key: 'images', label: 'Images', icon: ImageIcon },
+  { key: 'pdf', label: 'PDF documents', icon: FileText },
+  { key: 'audio', label: 'Audio', icon: AudioLines },
+  { key: 'video', label: 'Video', icon: Film },
+] as const;
+const appChoice = (app: LinkApplication) => (typeof app === 'string' ? app : 'pick');
+const appIcons = { system: Monitor, obsidian: Gem, vsCode: SquareCode, pick: FolderOpen };
 const appNames = {
   system: 'System default',
   obsidian: 'Obsidian',

@@ -32,7 +32,7 @@
 .markdown-editor .asom-attachment button {
   cursor: pointer;
   text-decoration: underline;
-  color: var(--cm-lp-accent);
+  color: inherit;
   overflow-wrap: anywhere;
   text-align: left;
 }
@@ -51,4 +51,18 @@
 .markdown-editor .asom-attachment iframe {
   height: 28rem;
   border: 1px solid var(--border);
+}
+
+.markdown-editor
+  .cm-editor
+  :is(.cm-lp-internal, .cm-lp-link, .cm-lp-destination, .cm-lp-link-label) {
+  --cm-lp-accent: var(--foreground);
+}
+.markdown-editor :is(.cm-lp-internal, .cm-lp-link, .cm-lp-destination, .asom-attachment button) {
+  text-underline-offset: 3px;
+  text-decoration-color: var(--muted-foreground);
+}
+.markdown-editor
+  :is(.cm-lp-internal, .cm-lp-link, .cm-lp-destination, .asom-attachment button):hover {
+  text-decoration-color: currentColor;
 }

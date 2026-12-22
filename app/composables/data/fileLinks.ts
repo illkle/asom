@@ -77,13 +77,11 @@ export function useFileLinks(
     const { options } = await linkSettings(root);
     const links = internalLinks({
       open: (ref) => void open(ref),
-      suggest: options.suggest
-        ? async (query, signal) => {
-            if (signal.aborted || /[#^|]/.test(query)) return [];
-            const hits = await findLinks(root, source, query, true);
-            return signal.aborted ? [] : hits.map(({ target, path }) => ({ target, detail: path }));
-          }
-        : undefined,
+      suggest: async (query, signal) => {
+        if (signal.aborted || /[#^|]/.test(query)) return [];
+        const hits = await findLinks(root, source, query, true);
+        return signal.aborted ? [] : hits.map(({ target, path }) => ({ target, detail: path }));
+      },
     });
     const widgets = attachmentLinks(
       options,

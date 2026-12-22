@@ -23,8 +23,6 @@ enum Application {
 #[derive(Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Options {
-    in_library: bool,
-    suggest: bool,
     images: bool,
     pdf: bool,
     audio: bool,
@@ -34,8 +32,6 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
-            in_library: true,
-            suggest: true,
             images: true,
             pdf: true,
             audio: true,
@@ -187,9 +183,6 @@ pub async fn find_links<R: Runtime>(
     vault: Option<String>,
 ) -> Result<Vec<Hit>, String> {
     let (library, config) = settings(&app, &root).await?;
-    if suggest && !config.options.suggest {
-        return Ok(vec![]);
-    }
     app.state::<LinkIndex>()
         .lookup(roots(library, &config), source, query, suggest, vault)
         .await
@@ -221,11 +214,7 @@ pub async fn open_link<R: Runtime>(
         .check(roots(library.clone(), &config), path.clone())
         .await?;
     let is_note = markdown(&path);
-    if path.extension().is_some_and(|ext| ext == "md")
-        && !external
-        && !obsidian
-        && config.options.in_library
-    {
+    if path.extension().is_some_and(|ext| ext == "md") && !external && !obsidian {
         if let Ok(relative) = path.strip_prefix(&library) {
             if !relative.iter().any(|part| part == ".assets")
                 && app
