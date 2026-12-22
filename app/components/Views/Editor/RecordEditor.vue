@@ -27,6 +27,24 @@
         class="py-2"
       />
 
+      <Dialog :open="!!choices.length" @update:open="!$event && fileEditor.links.dismiss()">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Choose a file</DialogTitle>
+            <DialogDescription>Several files match this link.</DialogDescription>
+          </DialogHeader>
+          <div class="max-h-80 overflow-y-auto space-y-1">
+            <Button
+              v-for="match in choices"
+              :key="match.path"
+              variant="outline"
+              class="h-auto w-full justify-start whitespace-normal break-all text-left"
+              @click="fileEditor.links.choose(match)"
+              >{{ match.path }}</Button
+            >
+          </div>
+        </DialogContent>
+      </Dialog>
       <EditorCommands :editor="fileEditor.markdownEditor" class="mt-2 sticky top-11" />
       <div ref="editorWrapper" class="markdown-editor mt-3 min-h-64"></div>
     </div>
@@ -34,7 +52,9 @@
 </template>
 
 <script lang="ts" setup>
+import { findReference, parseReference } from 'pickaxe-md/internal';
 import type { PropType } from 'vue';
+import { toast } from 'vue-sonner';
 
 import { path } from '@tauri-apps/api';
 import { computedAsync } from '@vueuse/core';
@@ -71,13 +91,30 @@ const editorWrapper = useTemplateRef('editorWrapper');
 
 const fileEditor = useFileEditorV2(props.opened, editorWrapper);
 
+const { choices } = fileEditor.links;
+watch(fileEditor.markdownEditor.view, (view) => {
+  const fragment = props.opened.details.linkFragment;
+  if (!view || !fragment) return;
+  delete props.opened.details.linkFragment;
+  const anchor = findReference(view.state, parseReference(fragment));
+  if (anchor == null) {
+    toast.error('Heading or block not found.');
+    return;
+  }
+  requestAnimationFrame(() => {
+    if (fileEditor.markdownEditor.view.value !== view) return;
+    view.dispatch({ selection: { anchor }, scrollIntoView: true });
+    view.focus();
+  });
+});
+
 const schema = computed(() => fileEditor.fileQ.data.value?.record.schema);
 
 const scrollElement = useTemplateRef('scrollElement');
 useScrollWatcher(scrollElement);
 useScrollRestorationOnMount(
   scrollElement,
-  computed(() => !!fileEditor.fileQ.data.value),
+  computed(() => !!fileEditor.markdownEditor.view.value),
 );
 
 const ts = useTabsStoreV2();

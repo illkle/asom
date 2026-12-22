@@ -1,16 +1,12 @@
 import { EditorState, type ChangeSet } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { path } from '@tauri-apps/api';
-import { convertFileSrc } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { callouts, insertCallout } from 'pickaxe-md/callouts';
 import { codeBlocks } from 'pickaxe-md/code';
 import { editorMenu } from 'pickaxe-md/context-menu';
-import { core, previewMode } from 'pickaxe-md/core';
+import { core, previewMode, type CoreFeature } from 'pickaxe-md/core';
 import { folding } from 'pickaxe-md/folding';
 import { footnotes, insertFootnote } from 'pickaxe-md/footnotes';
-import { images } from 'pickaxe-md/images';
-import { internalLinks } from 'pickaxe-md/internal';
 import { insertTable, tables } from 'pickaxe-md/tables';
 import { shallowRef, watch, type ShallowRef } from 'vue';
 import { toast } from 'vue-sonner';
@@ -29,7 +25,7 @@ function openLink(url: string) {
 export function useMarkdownEditor(
   container: Readonly<ShallowRef<HTMLDivElement | null>>,
   onChange: () => void,
-  rootPath: Readonly<ShallowRef<string>>,
+  linkFeatures: Promise<CoreFeature[]>,
 ) {
   const view = shallowRef<EditorView>();
   const state = shallowRef<EditorState>();
@@ -59,17 +55,16 @@ export function useMarkdownEditor(
     mixedBreaks = separators;
   }
 
-  // Only serve image filenames from asom's attachment directory.
-  const attachments = images((target) => {
-    let name: string;
-    try {
-      name = decodeURIComponent(target).replace(/^(?:\.\/)?\.assets\//, '');
-    } catch {
-      return;
-    }
-    if (!/^[^/\\:%?#]+\.(?:png|jpe?g|gif|webp|bmp|avif)$/i.test(name)) return;
-    return convertFileSrc([rootPath.value, '.assets', name].join(path.sep()));
-  });
+  let features: CoreFeature[] | undefined;
+  linkFeatures
+    .catch((error) => {
+      toast.error('Could not load link settings', { description: String(error) });
+      return [];
+    })
+    .then((rules) => {
+      features = rules;
+      if (original !== undefined) createState(original, rules);
+    });
 
   // Keep the text available for a pending save even when the editor DOM is gone.
   function read() {
@@ -83,6 +78,10 @@ export function useMarkdownEditor(
   function load(markdown: string) {
     if (markdown === read()) return;
     original = markdown;
+    if (features) createState(markdown, features);
+  }
+
+  function createState(markdown: string, rules: CoreFeature[]) {
     const breaks = markdown.match(/\r\n|\n|\r/g);
     lineBreak = breaks?.[0] ?? '\n';
     mixedBreaks = breaks?.some((separator) => separator !== lineBreak) ? breaks : undefined;
@@ -92,7 +91,7 @@ export function useMarkdownEditor(
         core({
           mode: state.value ? previewMode(state.value) : 'live',
           readableLineLength: 0,
-          features: [tables, codeBlocks, footnotes, attachments, internalLinks()],
+          features: [tables, codeBlocks, footnotes, ...rules],
           onOpenLink: openLink,
         }),
         callouts,

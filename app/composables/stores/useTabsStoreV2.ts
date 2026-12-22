@@ -73,6 +73,7 @@ const zCore = z.object({
     'settings/layout',
     'settings/api',
     'settings/apiCredentials',
+    'settings/links',
   ]),
   _path: z.string(),
   _tabTitle: z.string().optional(),

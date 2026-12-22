@@ -2,6 +2,7 @@ mod cache;
 mod core;
 mod emitter;
 mod files;
+mod links;
 mod schema;
 #[cfg(test)]
 mod tests;
@@ -105,6 +106,7 @@ async fn c_set_root_path_and_reinit<T: tauri::Runtime>(
     log::info!("c_set_root_path_and_reinit invoked");
     let core = app.state::<CoreStateManager>();
     let res = core.set_root_path_and_reinit(&app, path).await?;
+    app.state::<links::LinkIndex>().reset();
     Ok(res)
 }
 
@@ -288,7 +290,11 @@ pub fn create_app<T: tauri::Runtime>(builder: tauri::Builder<T>) -> tauri::App<T
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_store::Builder::new().build())
+        .manage(links::LinkIndex::default())
         .invoke_handler(tauri::generate_handler![
+            links::link_settings,
+            links::find_links,
+            links::open_link,
             c_init,
             updates::c_check_update,
             c_get_root_path,

@@ -8,6 +8,7 @@ import { c_read_file_by_path, c_save_file } from '~/api/tauriActions';
 import { useRootPathInjectSafe } from '~/composables/data/providers';
 import { useTabsStoreV2, type IOpened } from '~/composables/stores/useTabsStoreV2';
 import { useMarkdownEditor } from '~/composables/useMarkdownEditor';
+import { useFileLinks } from './fileLinks';
 
 /** Creates editable ref from query data. Allows for two way sync using remote(file) write timestamp to resolve conflicts.
  * Important notes:
@@ -116,12 +117,22 @@ export const useFileEditorV2 = (
 
   const changesTracker = ref(0);
 
+  const ts = useTabsStoreV2();
+  const links = useFileLinks(useRootPathInjectSafe().value, opened._path, (file, fragment) => {
+    ts.openNewTab({
+      _type: 'file',
+      _path: file,
+      scrollPositionX: 0,
+      scrollPositionY: 0,
+      details: fragment ? { linkFragment: fragment } : {},
+    });
+  });
   const markdownEditor = useMarkdownEditor(
     editorTemplateRef,
     () => {
       changesTracker.value++;
     },
-    useRootPathInjectSafe(),
+    links.features(),
   );
 
   const { editableProxy, performUpdate, lastSyncedTimestamp } = useSyncedValue({
@@ -168,8 +179,6 @@ export const useFileEditorV2 = (
     await throttledUpdate.flush();
   });
 
-  const ts = useTabsStoreV2();
-
   const onRename = async (newName: string) => {
     const np = await path.join(await path.dirname(opened._path), newName + '.md');
 
@@ -205,5 +214,6 @@ export const useFileEditorV2 = (
     onRename,
     somethingPending,
     markdownEditor,
+    links,
   };
 };

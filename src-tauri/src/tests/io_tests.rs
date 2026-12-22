@@ -16,6 +16,57 @@ use crate::{
 use super::test_utils::TestCaseName;
 
 #[tokio::test(flavor = "multi_thread")]
+async fn test_library_link_lookup_and_open() {
+    use crate::links::{find_links, open_link};
+
+    let app = app_creator().await;
+    let (dir, _) = prepare_test_case(&app, TestCaseName::Basic).await;
+    let root = dir.to_string_lossy().to_string();
+    let find = |name: &str| {
+        find_links(
+            app.clone(),
+            root.clone(),
+            "books/How to Take Smart Notes.md".into(),
+            name.into(),
+            false,
+            None,
+        )
+    };
+    let hits = find("How to Read a Book").await.unwrap();
+    assert_eq!(hits.len(), 1);
+    let local = open_link(
+        app.clone(),
+        root.clone(),
+        hits[0].path.clone(),
+        String::new(),
+        false,
+        false,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        local,
+        Some(Path::new("books").join("How to Read a Book.md"))
+    );
+    assert!(open_link(
+        app.clone(),
+        root.clone(),
+        dir.join("books/.asom/schema.yaml"),
+        String::new(),
+        true,
+        false
+    )
+    .await
+    .is_err());
+
+    std::fs::write(dir.join("cover.jpg"), []).unwrap();
+    assert!(
+        wait_for_condition_async(|| async { find("cover.jpg").await.unwrap().len() == 1 }, 7).await
+    );
+    cleanup_test_case(dir).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn test_yaml_round_trip_preserves_metadata_and_markdown() {
     let app = app_creator().await;
     let core = app.state::<CoreStateManager>();

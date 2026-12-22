@@ -44,6 +44,10 @@
           :opened="tabsStore.openedItem"
           :class="{ 'rounded-tl': !isFirstTab }"
         />
+        <LinkSettings
+          v-else-if="tabsStore.openedItem._type === 'settings/links'"
+          :class="{ 'rounded-tl': !isFirstTab }"
+        />
         <ApiCredentials
           v-else-if="tabsStore.openedItem._type === 'settings/apiCredentials'"
           :opened="tabsStore.openedItem"
@@ -77,6 +81,9 @@ import { useTabsStoreV2 } from '~/composables/stores/useTabsStoreV2';
 import TestPage from './__preview/TestPage.vue';
 import PageError from './Modules/PageError.vue';
 
+const LinkSettings = defineAsyncComponent(
+  () => import('~/components/Views/Editor/LinkSettings.vue'),
+);
 const RecordEditor = defineAsyncComponent(
   () => import('~/components/Views/Editor/RecordEditor.vue'),
 );

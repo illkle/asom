@@ -90,6 +90,12 @@
       >
         <CogIcon /> Root Path & Schemas
       </SidebarMenuButton>
+      <SidebarMenuButton
+        v-if="!noSchemas"
+        @click="tabsStore.openNewThingFast({ _type: 'settings/links', _path: '' }, 'last')"
+      >
+        <LinkIcon /> Links &amp; attachments
+      </SidebarMenuButton>
       <ColorModeSelector />
       <CheckUpdates />
     </SidebarFooter>
@@ -104,6 +110,7 @@ import {
   CogIcon,
   ImportIcon,
   KeyIcon,
+  LinkIcon,
   PlusIcon,
   WrenchIcon,
 } from '@lucide/vue';
