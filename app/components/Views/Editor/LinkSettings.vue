@@ -141,6 +141,7 @@ import {
   AudioLines,
   Check,
   ChevronsUpDown,
+  createLucideIcon,
   FileText,
   Film,
   Folder,
@@ -153,7 +154,6 @@ import {
   X,
 } from '@lucide/vue';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
-import { h } from 'vue';
 import { toast } from 'vue-sonner';
 import {
   linkSettings,
@@ -161,8 +161,6 @@ import {
   type LinkOptions,
   type LinkSettings,
 } from '~/api/links';
-import obsidianLogo from '~/assets/icons/obsidian.svg?inline';
-import vsCodeLogo from '~/assets/icons/vscode.svg?inline';
 import { useRootPathInjectSafe } from '~/composables/data/providers';
 import PageTemplate from '../Schema/common/PageTemplate.vue';
 
@@ -179,11 +177,16 @@ const previews = [
   { key: 'video', label: 'Video', icon: Film },
 ] as const;
 const appChoice = (app: LinkApplication) => (typeof app === 'string' ? app : 'pick');
-const logo = (src: string) => () => h('img', { src, alt: '', class: 'size-4 shrink-0' });
 const appIcons = {
   system: Monitor,
-  obsidian: logo(obsidianLogo),
-  vsCode: logo(vsCodeLogo),
+  obsidian: createLucideIcon('Obsidian', [
+    ['path', { d: 'M13 2 7 7l-1 4-2 5 4 5 8 1q0-3 4-7-3-4-3-8Z' }],
+    ['path', { d: 'M6 11q5 3 2 10m5-19q-4 7 0 12m-4 0q6-2 9 4' }],
+  ]),
+  vsCode: createLucideIcon('VSCode', [
+    ['path', { d: 'M17 2 22 4.5v15L17 22l-9-8-4 3.5L2 16l4-4-4-4 2-1.5L8 10Z' }],
+    ['path', { d: 'm11 12 6-4.5v9Z' }],
+  ]),
   pick: FolderOpen,
 };
 const appNames = {
