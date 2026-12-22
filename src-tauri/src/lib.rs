@@ -80,6 +80,7 @@ struct IPCResponces {
     c_save_file: IPCSaveFile,
     c_resolve_schema_path: IPCResolveSchemaPath,
     c_delete_to_trash: IPCDeleteFile,
+    c_rename_file: Result<PathBuf, Box<ErrFR>>,
     c_create_folder_for_default_schema: IPCCreateFolderForDefaultSchema,
 }
 
@@ -214,6 +215,7 @@ async fn c_save_schema<T: tauri::Runtime>(
 ) -> IPCSaveSchema {
     log::info!("c_save_schema invoked");
     let core = app.state::<CoreStateManager>();
+    let _guard = core.context.mutations.lock().await;
     let ctx = &core.context;
     let normalized_path = normalize_path_to_os(&path);
     core.context
@@ -228,9 +230,12 @@ async fn c_save_file<T: tauri::Runtime>(
     record: RecordFromDb,
     forced: bool,
     create_new: bool,
+    root: String,
 ) -> IPCSaveFile {
     log::info!("c_save_file invoked");
     let core = app.state::<CoreStateManager>();
+    let _guard = core.context.mutations.lock().await;
+    core.context.check_library(&root).await?;
     save_file(&core.context, record, forced, create_new).await
 }
 
@@ -249,12 +254,31 @@ async fn c_resolve_schema_path<T: tauri::Runtime>(
 }
 
 #[tauri::command]
-async fn c_delete_to_trash<T: tauri::Runtime>(app: AppHandle<T>, path: String) -> IPCDeleteFile {
+async fn c_rename_file<T: tauri::Runtime>(
+    app: AppHandle<T>,
+    root: String,
+    path: String,
+    name: String,
+) -> Result<PathBuf, Box<ErrFR>> {
+    let core = app.state::<CoreStateManager>();
+    let _guard = core.context.mutations.lock().await;
+    core.context.check_library(&root).await?;
+    files::read_save::rename_file(&core.context, &normalize_path_to_os(&path), &name).await
+}
+
+#[tauri::command]
+async fn c_delete_to_trash<T: tauri::Runtime>(
+    app: AppHandle<T>,
+    path: String,
+    root: String,
+) -> IPCDeleteFile {
     log::info!("c_delete_to_trash invoked");
     let core = app.state::<CoreStateManager>();
+    let _guard = core.context.mutations.lock().await;
+    core.context.check_library(&root).await?;
     let absolute_path = core
         .context
-        .relative_path_to_absolute(&PathBuf::from(path))
+        .mutation_path(&normalize_path_to_os(&path))
         .await?;
     trash::delete(&absolute_path).map_err(|e| Box::new(ErrFR::new("Failed to delete file").raw(e)))
 }
@@ -266,10 +290,7 @@ async fn c_create_folder_for_default_schema<T: tauri::Runtime>(
 ) -> IPCCreateFolderForDefaultSchema {
     log::info!("c_create_folder_for_default_schema invoked");
     let core = app.state::<CoreStateManager>();
-    let path_absolute = core
-        .context
-        .relative_path_to_absolute(&PathBuf::from(path))
-        .await?;
+    let path_absolute = core.context.mutation_path(&PathBuf::from(path)).await?;
 
     let not_existing = get_unique_path(&path_absolute);
 
@@ -311,6 +332,7 @@ pub fn create_app<T: tauri::Runtime>(builder: tauri::Builder<T>) -> tauri::App<T
             c_get_schemas_all,
             c_resolve_schema_path,
             c_delete_to_trash,
+            c_rename_file,
             c_create_folder_for_default_schema
         ])
         .setup(|app| {

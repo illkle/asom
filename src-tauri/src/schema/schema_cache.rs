@@ -267,9 +267,8 @@ impl SchemasInMemoryCache {
         let serialized =
             yaml::to_string(&schema).map_err(|e| ErrFR::new("Error serializing schema").raw(e))?;
 
-        let absolute_path_schema_or_folder = ctx
-            .relative_path_to_absolute(relative_path_schema_or_folder)
-            .await?;
+        let absolute_path_schema_or_folder =
+            ctx.mutation_path(relative_path_schema_or_folder).await?;
 
         let (absolute_schema_path, absolute_folder_path) =
             locate_schema_and_folder(&absolute_path_schema_or_folder)?;
@@ -287,6 +286,8 @@ impl SchemasInMemoryCache {
             })?;
         }
 
+        let schema_path = ctx.absolute_path_to_relative(&absolute_schema_path).await?;
+        ctx.mutation_path(&schema_path).await?;
         write(absolute_schema_path.clone(), serialized).map_err(|e| {
             ErrFR::new("Error writing to disk")
                 .info("Schema was not saved")

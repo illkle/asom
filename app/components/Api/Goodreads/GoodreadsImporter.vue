@@ -120,10 +120,10 @@
 </template>
 
 <script setup lang="ts">
+import { Check, ChevronDown, XIcon } from '@lucide/vue';
 import { path } from '@tauri-apps/api';
 import { mkdir } from '@tauri-apps/plugin-fs';
 import { format } from 'date-fns';
-import { Check, ChevronDown, XIcon } from '@lucide/vue';
 import { c_save_file } from '~/api/tauriActions';
 import {
   extractDataFromGoodreadsHTML,
@@ -132,9 +132,9 @@ import {
 } from '~/components/Api/Goodreads/goodreadsHTMLParser';
 import MappingSelector from '~/components/Api/common/MappingSelector.vue';
 import PageTemplate from '~/components/Views/Schema/common/PageTemplate.vue';
+import { useRootPathInjectSafe } from '~/composables/data/providers';
 import type { AttrValue, RecordFromDb } from '~/types';
 import type { ApiToSchemaMapping } from '../base';
-import { useRootPathInjectSafe } from '~/composables/data/providers';
 
 const usableSchemas = useUsableSchemas();
 const schemasArray = computed(() => usableSchemas.schemasArray.value);
@@ -196,9 +196,10 @@ const importMutation = useMutation({
 
     const dirName = 'goodreads-' + format(new Date(), 'yyyy-MM-dd-HH-mm-ss');
 
-    const pathToSave = await path.join(rootPath.value, currentSchemaPath.value, dirName);
+    const root = rootPath.value;
+    const pathToSave = await path.join(currentSchemaPath.value, dirName);
 
-    await mkdir(pathToSave, { recursive: true });
+    await mkdir(await path.join(root, pathToSave), { recursive: true });
 
     for (const book of books.value) {
       const attrs: Record<string, AttrValue> = {};
@@ -245,14 +246,15 @@ const importMutation = useMutation({
         };
       }
 
+      const name = book.title?.replace(FILENAME_REGEX, '-').trim() || 'Untitled';
       const bookFile: RecordFromDb = {
-        path: await path.join(pathToSave, `${book.title}.md`),
+        path: await path.join(pathToSave, `${name}.md`),
         modified: 0,
         markdown: '',
         attrs,
       };
 
-      await c_save_file({ record: bookFile, createNew: true });
+      await c_save_file({ root, record: bookFile, createNew: true });
     }
   },
 });

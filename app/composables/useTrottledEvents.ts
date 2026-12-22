@@ -17,7 +17,7 @@ export const useThrottledEvents = <TEv>(
     const toProcess = [...eventsQ.value];
     eventsQ.value = [];
 
-    if (forceFull || eventsQ.value.length > thresholdItems) {
+    if (forceFull || toProcess.length > thresholdItems) {
       await fullRefresh();
     } else {
       await eventProcessor(toProcess);
@@ -25,6 +25,8 @@ export const useThrottledEvents = <TEv>(
   };
 
   const throttledProcessor = throttle(processQueue, throttleMS, {});
+
+  onScopeDispose(() => throttledProcessor.cancel());
 
   const onEvent = (v: TEv) => {
     eventsQ.value.push(v);

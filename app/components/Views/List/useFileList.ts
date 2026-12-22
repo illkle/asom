@@ -7,16 +7,19 @@ import type {
   FileEventDataRemoved,
   FolderEventData,
   FolderEventDataExisting,
-  RecordFromDb,
   RecordListGetResult,
   SchemaLocation,
 } from '~/types';
 
-export const FILES_LIST_KEY = (opened: IOpened) => ['files', opened._type, opened._path];
+import { useRootPathInjectSafe } from '~/composables/data/providers';
+import { KEY_DEPENDENT_ON_ROOT } from '~/composables/data/queries';
+import { isWithinPath } from '~/utils/libraryPath';
 
 export const useFilesListV2 = ({ opened }: { opened: IOpened }) => {
+  const root = useRootPathInjectSafe().value;
+  const key = [...KEY_DEPENDENT_ON_ROOT(root), 'files', opened._type, opened._path];
   const files = useQuery({
-    key: () => FILES_LIST_KEY(opened),
+    key,
     query: async () => {
       const res = await c_get_files_by_path(opened._path);
       return res;
@@ -34,16 +37,12 @@ export const useFilesListV2 = ({ opened }: { opened: IOpened }) => {
 
   const invalidateFiles = () => {
     qc.invalidateQueries({
-      key: ['files', opened._type, opened._path],
+      key,
     });
   };
 
   const processEvents = (e: FileListEvent[]) => {
     const paths = new Set<string>();
-
-    const toUpdate: Record<string, RecordFromDb> = {};
-    const toDelete: Set<string> = new Set();
-    const toAdd: RecordFromDb[] = [];
 
     for (const event of e) {
       if (paths.has(event.data.path)) {
@@ -53,17 +52,9 @@ export const useFilesListV2 = ({ opened }: { opened: IOpened }) => {
         return;
       }
       paths.add(event.data.path);
-
-      if (event.event === 'add') {
-        toAdd.push(event.data.record);
-      } else if (event.event === 'update') {
-        toUpdate[event.data.path] = event.data.record;
-      } else if (event.event === 'remove') {
-        toDelete.add(event.data.path);
-      }
     }
 
-    const existingData = qc.getQueryData<RecordListGetResult>(FILES_LIST_KEY(opened));
+    const existingData = qc.getQueryData<RecordListGetResult>(key);
 
     if (!existingData) {
       invalidateFiles();
@@ -71,15 +62,13 @@ export const useFilesListV2 = ({ opened }: { opened: IOpened }) => {
       return;
     }
 
-    const newData = {
-      ...existingData,
-      records: existingData.records
-        .filter((v) => v.path && !toDelete.has(v.path))
-        .map((v) => (v.path && toUpdate[v.path] ? toUpdate[v.path] : v))
-        .concat(toAdd),
-    };
-
-    qc.setQueryData(FILES_LIST_KEY(opened), newData);
+    // Atomic replacements can arrive as either add or update.
+    const records = new Map(existingData.records.map((record) => [record.path, record]));
+    for (const event of e) {
+      if (event.event === 'remove') records.delete(event.data.path);
+      else records.set(event.data.path, event.data.record);
+    }
+    qc.setQueryData(key, { ...existingData, records: Array.from(records.values()) });
   };
 
   const { onEvent, processQueue } = useThrottledEvents(
@@ -156,8 +145,8 @@ const isExistingEventRelevant = async ({
 }) => {
   return Boolean(
     currentSchema &&
-      event.schema?.schema_path === currentSchema.schema_path &&
-      event.path.startsWith(currentPath),
+    event.schema?.schema_path === currentSchema.schema_path &&
+    isWithinPath(event.path, currentPath),
   );
 };
 

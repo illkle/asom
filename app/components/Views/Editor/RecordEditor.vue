@@ -11,6 +11,28 @@
         :file-editor="fileEditor"
       />
 
+      <div
+        v-if="fileEditor.saveError.value"
+        role="alert"
+        class="sticky top-12 z-10 flex flex-wrap items-center gap-2 rounded-md border bg-background p-3 text-sm"
+      >
+        <span class="grow">{{
+          fileEditor.conflict.value
+            ? 'File changed on disk. Your edits are unsaved.'
+            : 'Unsaved edits. Autosave paused.'
+        }}</span>
+        <Button
+          size="sm"
+          variant="outline"
+          :disabled="fileEditor.copying.value"
+          @click="fileEditor.performUpdate({ forced: fileEditor.conflict.value })"
+        >
+          {{ fileEditor.conflict.value ? 'Overwrite' : 'Retry' }}
+        </Button>
+        <Button size="sm" :disabled="fileEditor.copying.value" @click="fileEditor.saveCopy"
+          >Save a copy</Button
+        >
+      </div>
       <LayoutWarning
         v-if="fileEditor.editableProxy.value"
         :file-editor="fileEditor"
@@ -140,7 +162,7 @@ watch(fileEditor.markdownEditor.view, (view) => {
   });
 });
 
-const schema = computed(() => fileEditor.fileQ.data.value?.record.schema);
+const schema = computed(() => fileEditor.editableProxy.value?.record.schema);
 
 const scrollElement = useTemplateRef('scrollElement');
 useScrollWatcher(scrollElement);

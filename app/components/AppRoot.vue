@@ -15,7 +15,7 @@
         <CustomWindowButtons />
       </div>
       <!-- InitQ returned a root path, show app -->
-      <RouterMain v-if="canShowApp" />
+      <RouterMain v-if="canShowApp" :key="rootPath.data.value ?? undefined" />
       <!-- loading\no root\error -->
       <div
         v-else

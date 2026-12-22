@@ -55,10 +55,6 @@ const opened = computed(() => {
   return props.item.history[props.item.historyPointer]!;
 });
 
-const label = computed(() => {
-  if (!opened.value) return null;
-});
-
 const type = computed(() => {
   if (!opened.value) return null;
   if (opened.value._type === 'folder') {

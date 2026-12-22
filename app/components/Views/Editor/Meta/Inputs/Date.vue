@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { format } from 'date-fns';
 import { CalendarIcon, XIcon } from '@lucide/vue';
+import { format, parseISO } from 'date-fns';
 import { computed } from 'vue';
 import CommonLabel from './CommonLabel.vue';
 
@@ -27,13 +27,13 @@ const end = computed(() => fileStringToDate(props.limits?.end));
 const formattedDate = computed(() => {
   if (!dateModel.value) return 'Select Date';
 
-  return format(new Date(dateModel.value.toString()), 'dd MMM yyyy');
+  return format(parseISO(dateModel.value.toString()), 'dd MMM yyyy');
 });
 
 const formattedDateSM = computed(() => {
   if (!dateModel.value) return '—';
 
-  return format(new Date(dateModel.value.toString()), 'dd.MM.yy');
+  return format(parseISO(dateModel.value.toString()), 'dd.MM.yy');
 });
 
 const isOpened = ref(false);

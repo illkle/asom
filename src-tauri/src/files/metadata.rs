@@ -139,7 +139,7 @@ pub fn parse_metadata(front_matter: &str, schema: &Schema) -> MetaDataParseResul
                 metadata: file_meta,
                 parsing_error: Some(
                     ErrFR::new("Parsing error")
-                        .info("Metadata was not parsed correctly, and will be overridden")
+                        .info("Fix the YAML header before editing metadata. The original header will be preserved.")
                         .raw(e),
                 ),
             }

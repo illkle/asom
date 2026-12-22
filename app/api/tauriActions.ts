@@ -19,12 +19,18 @@ export const c_set_root_path_and_reinit = async (path: string) => {
     });
 };
 
+export const c_rename_file = async (root: string, path: string, name: string) => {
+  return invoke<ExtractIpcResponseType<'c_rename_file'>>('c_rename_file', { root, path, name });
+};
+
 export const c_save_file = async ({
+  root,
   record,
   forced = false,
   createNew = false,
   errorBinds,
 }: {
+  root: string;
   record: RecordFromDb;
   /** Will write file event if modified from passed record is lower that on disk  */
   forced?: boolean;
@@ -32,7 +38,7 @@ export const c_save_file = async ({
   createNew?: boolean;
   errorBinds?: CodeBindsForError;
 }) => {
-  return invoke('c_save_file', { record, forced, createNew })
+  return invoke('c_save_file', { root, record, forced, createNew })
     .then((v) => v as ExtractIpcResponseType<'c_save_file'>)
     .catch((e) => {
       handleMaybeOurError({ e, codeBinds: errorBinds });
@@ -153,8 +159,9 @@ export const c_resolve_schema_path = async (path: string) => {
 };
 
 // Moves file to recycle bin. Works with folders too
-export const c_delete_to_trash = async (path: string) => {
-  return invoke('c_delete_to_trash', { path })
+export const c_delete_to_trash = async (root: string, path: string) => {
+  if (!path) throw new Error('Missing deletion target');
+  return invoke('c_delete_to_trash', { root, path })
     .then((v) => v as ExtractIpcResponseType<'c_delete_to_trash'>)
     .catch((e) => {
       handleMaybeOurError({ e });

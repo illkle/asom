@@ -83,11 +83,7 @@ const selectedSchemaPath = computed(() => {
 });
 
 watch(modalOpened, (v) => {
-  if (v) {
-    if (!v) {
-      userSelectedSchemaIndex.value = null;
-    }
-  }
+  if (!v) userSelectedSchemaIndex.value = null;
 });
 
 const saveTo = computed(() => {
@@ -109,9 +105,10 @@ const handleFromApiMutation = useMutation({
     saveInProgress.value = '';
   },
   mutation: async (data: APIEmitData<ApiSettings>) => {
+    const root = rootPath.value;
     const attrs = await makeFileAttrsFromApi({
       data,
-      rootPath: rootPath.value,
+      rootPath: root,
     });
 
     if (!saveTo.value) {
@@ -119,6 +116,7 @@ const handleFromApiMutation = useMutation({
     }
 
     const filePath = await addThing({
+      root,
       name: data.recordName,
       attrsInput: attrs,
       saveTo: saveTo.value,
@@ -126,7 +124,6 @@ const handleFromApiMutation = useMutation({
 
     if (!filePath) {
       throw new Error('No file path returned');
-      return;
     }
 
     tabsStore.openNewThingFast({ _type: 'file', _path: filePath }, 'last');
@@ -152,6 +149,7 @@ const handleAddEmptyMutation = useMutation({
     const fillFromFilename = selectedSchema.value?.[1].fill_from_filename;
 
     const filePath = await addThing({
+      root: rootPath.value,
       name: inputValue,
       attrsInput: fillFromFilename
         ? { [fillFromFilename]: { type: 'String', value: inputValue } }
@@ -161,7 +159,6 @@ const handleAddEmptyMutation = useMutation({
 
     if (!filePath) {
       throw new Error('No file path returned');
-      return;
     }
 
     tabsStore.openNewThingFast({ _type: 'file', _path: filePath }, 'last');

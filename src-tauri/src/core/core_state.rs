@@ -29,6 +29,7 @@ pub struct AppContext {
     pub root_path_cached: RwLock<Option<String>>,
     pub schemas_cache: SchemasInMemoryCache,
     pub database_conn: DatabaseConnection,
+    pub mutations: Mutex<()>,
 }
 
 #[derive(Debug)]
@@ -69,6 +70,40 @@ impl AppContext {
         Ok(PathBuf::from(root))
     }
 
+    /// Only allow descendants of the selected library. Never follow a final symlink.
+    pub async fn mutation_path(&self, relative: &Path) -> Result<PathBuf, Box<ErrFR>> {
+        let invalid = || Box::new(ErrFR::new("Invalid library path").raw(relative.display()));
+        if relative.as_os_str().is_empty()
+            || !relative
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+        {
+            return Err(invalid());
+        }
+        let root = self.root_path_as_buf().await?;
+        let path = root.join(relative);
+        let canonical_root = dunce::canonicalize(&root).map_err(|_| invalid())?;
+        let parent =
+            dunce::canonicalize(path.parent().ok_or_else(invalid)?).map_err(|_| invalid())?;
+        if !parent.starts_with(&canonical_root) || path.is_symlink() {
+            return Err(invalid());
+        }
+        if path.try_exists().map_err(|_| invalid())? {
+            let target = dunce::canonicalize(&path).map_err(|_| invalid())?;
+            if target == canonical_root || !target.starts_with(&canonical_root) {
+                return Err(invalid());
+            }
+        }
+        Ok(path)
+    }
+
+    pub async fn check_library(&self, root: &str) -> Result<(), Box<ErrFR>> {
+        if self.root_path_option().await.as_deref() != Some(root) {
+            return Err(Box::new(ErrFR::new("Library changed. Reopen this note.")));
+        }
+        Ok(())
+    }
+
     pub async fn relative_path_to_absolute(&self, path: &Path) -> Result<PathBuf, Box<ErrFR>> {
         let root = self.root_path_as_buf().await?;
         Ok(root.join(path))
@@ -93,6 +128,7 @@ impl CoreStateManager {
             root_path_cached: RwLock::new(None),
             schemas_cache: SchemasInMemoryCache::new(),
             database_conn: DatabaseConnection::new(),
+            mutations: Mutex::new(()),
         };
 
         Self {
@@ -109,6 +145,7 @@ impl CoreStateManager {
         &self,
         app: &AppHandle<T>,
     ) -> Result<(), Box<ErrFR>> {
+        let _guard = self.context.mutations.lock().await;
         match self.load_root_path_from_store(app).await? {
             Some(rp) => rp,
             None => {
@@ -175,6 +212,7 @@ impl CoreStateManager {
         app: &AppHandle<T>,
         path: String,
     ) -> Result<String, Box<ErrFR>> {
+        let _guard = self.context.mutations.lock().await;
         set_root_path_to_storage(app, path.clone()).await?;
 
         let mut root_path = self.context.root_path.write().await;

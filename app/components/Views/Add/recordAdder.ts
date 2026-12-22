@@ -5,10 +5,12 @@ import { c_save_file } from '~/api/tauriActions';
 import type { RecordFromDb } from '~/types';
 
 export const addThing = async ({
+  root,
   name,
   attrsInput,
   saveTo,
 }: {
+  root: string;
   name?: string;
   attrsInput?: RecordFromDb['attrs'];
   saveTo: string;
@@ -19,6 +21,10 @@ export const addThing = async ({
     return;
   }
 
+  if (/[\\/]/.test(name)) {
+    toast.error('File names cannot contain slashes');
+    return;
+  }
   const actualName = name.endsWith('.md') ? name : name + '.md';
 
   if (!saveTo) {
@@ -31,6 +37,7 @@ export const addThing = async ({
   console.log('finalPath', finalPath);
 
   const res = await c_save_file({
+    root,
     record: {
       path: finalPath,
       attrs: attrsInput ?? {},

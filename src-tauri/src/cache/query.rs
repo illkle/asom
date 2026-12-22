@@ -73,11 +73,16 @@ pub async fn get_files_by_path(
     path: &Path,
 ) -> Result<RecordListGetResult, Box<ErrFR>> {
     let schema = ctx.schemas_cache.get_schema_safe(path).await?;
-    let path = path.to_string_lossy().to_string();
+    let prefix = if path.as_os_str().is_empty() {
+        String::new()
+    } else {
+        format!("{}{}", path.display(), std::path::MAIN_SEPARATOR)
+    };
     let records = sqlx::query(
-        "SELECT path, modified, attributes FROM files WHERE files.path LIKE concat(?1, '%') ORDER BY path",
+        "SELECT path, modified, attributes FROM files WHERE instr(path, ?1) = 1 AND schema_owner = ?2 ORDER BY path",
     )
-    .bind(path)
+    .bind(prefix)
+    .bind(schema.location.schema_owner_folder.to_string_lossy().to_string())
     .fetch_all(&ctx.database_conn.get_conn().await)
     .await
     .map_err(|e| ErrFR::new("Error when getting files").raw(e))
@@ -87,7 +92,7 @@ pub async fn get_files_by_path(
 }
 
 pub async fn get_all_tags(ctx: &AppContext) -> Result<Vec<String>, sqlx::Error> {
-    let res = sqlx::query("SELECT DISTINCT value FROM tags")
+    let res = sqlx::query("SELECT DISTINCT tag.value AS value FROM files, json_each(files.attributes, '$.tags.value') AS tag WHERE tag.type = 'text' ORDER BY value")
         .fetch_all(&ctx.database_conn.get_conn().await)
         .await?;
 
@@ -150,16 +155,19 @@ pub async fn get_all_folders_by_schema(
     ctx: &AppContext,
     schema_path_relative: &Path,
 ) -> Result<FolderListGetResult, Box<ErrFR>> {
-    let schema_folder = match schema_path_relative.is_file() {
-        true => schema_path_relative.parent().unwrap(),
+    let schema_folder = match schema_path_relative.ends_with(".asom/schema.yaml") {
+        true => schema_path_relative.parent().unwrap().parent().unwrap(),
         false => schema_path_relative,
     };
 
-    let res = sqlx::query("SELECT * FROM folders WHERE path LIKE concat(?1, '%')")
-        .bind(schema_folder.to_string_lossy().to_string())
-        .fetch_all(&ctx.database_conn.get_conn().await)
-        .await
-        .map_err(|e| ErrFR::new("Error getting folder list").raw(e))?;
+    let res = sqlx::query(
+        "SELECT * FROM folders WHERE ?1 = '' OR path = ?1 OR instr(path, ?1 || ?2) = 1",
+    )
+    .bind(schema_folder.to_string_lossy().to_string())
+    .bind(std::path::MAIN_SEPARATOR.to_string())
+    .fetch_all(&ctx.database_conn.get_conn().await)
+    .await
+    .map_err(|e| ErrFR::new("Error getting folder list").raw(e))?;
 
     let lock = ctx.schemas_cache.get_read_lock().await;
 

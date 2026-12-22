@@ -67,7 +67,7 @@
         <ContextMenuItem
           @click="
             async () => {
-              await c_delete_to_trash(item.value.rawPath);
+              await c_delete_to_trash(rootPath, item.value.rawPath);
             }
           "
         >
@@ -169,12 +169,17 @@ const renameFolder = async () => {
     const oldPath = props.item.value.rawPath;
     const onlyDir = await path.dirname(oldPath);
     const newPath = await path.join(onlyDir, newName);
-    await rename(
-      await path.join(rootPath.value, oldPath),
-      await path.join(rootPath.value, newPath),
-    );
+    ts._markPathAsIgnoredForDeletion(oldPath);
+    try {
+      await rename(
+        await path.join(rootPath.value, oldPath),
+        await path.join(rootPath.value, newPath),
+      );
 
-    ts._handlePathRename(oldPath, newPath);
+      ts._handlePathRename(oldPath, newPath);
+    } finally {
+      ts._unmarkPathAsIgnoredForDeletion(oldPath);
+    }
   }
 
   isRenaming.value = false;

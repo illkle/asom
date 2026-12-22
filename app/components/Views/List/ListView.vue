@@ -35,7 +35,11 @@
         >
       </div>
 
-      <Button class="rounded-none border-l hover:bg-muted/10" @click="deleteSelected">
+      <Button
+        class="rounded-none border-l hover:bg-muted/10"
+        :disabled="deleting"
+        @click="deleteSelected"
+      >
         <TrashIcon class="text-primary-foreground" />
       </Button>
     </div>
@@ -88,7 +92,7 @@
         </tr>
       </thead>
       <ContextMenu v-model:open="dropdownOpened">
-        <ContextMenuTrigger>
+        <ContextMenuTrigger @pointerdown.capture="contextPath = undefined">
           <!-- Table Body -->
           <tbody
             data-slot="table-body"
@@ -124,30 +128,11 @@
         <ContextMenuContent>
           <!-- Right Click Menu-->
           <ListViewContextMenu
+            v-if="contextRow"
             :selection-mode="selectionMode"
-            @open-in-new-tab="
-              () => {
-                if (typeof dropdownRowLock !== 'number') return;
-                ts.openNewThingFast(
-                  { _type: 'file', _path: rows[dropdownRowLock]?.original.path ?? '' },
-                  'lastUnfocused',
-                );
-              }
-            "
-            @select="
-              () => {
-                if (typeof dropdownRowLock !== 'number') return;
-                selectionMode = true;
-                lastSelectedIndex = dropdownRowLock;
-                rows[dropdownRowLock]?.toggleSelected();
-              }
-            "
-            @delete="
-              () => {
-                if (typeof dropdownRowLock !== 'number') return;
-                c_delete_to_trash(rows[dropdownRowLock]?.original.path ?? '');
-              }
-            "
+            @open-in-new-tab="openContextRow"
+            @select="selectContextRow"
+            @delete="deleteContextRow"
           />
         </ContextMenuContent>
       </ContextMenu>
@@ -173,6 +158,7 @@ import { c_delete_to_trash } from '~/api/tauriActions';
 import ContextMenuTrigger from '~/components/ui/context-menu/ContextMenuTrigger.vue';
 import ListViewContextMenu from '~/components/Views/List/ListViewContextMenu.vue';
 import ListViewTopControls from '~/components/Views/List/ListViewTopControls.vue';
+import { useRootPathInjectSafe } from '~/composables/data/providers';
 
 import { rankItem } from '@tanstack/match-sorter-utils';
 import { cloneDeep, debounce } from 'lodash-es';
@@ -183,7 +169,7 @@ import {
   useTabsStoreV2,
   type IOpened,
 } from '~/composables/stores/useTabsStoreV2';
-import { baseSizeByType, getSortFunction, listFeatures } from './helpers';
+import { baseSizeByType, getSortFunction, listFeatures, recordRowId } from './helpers';
 import ListItemDisplay from './ListItemDisplay.vue';
 import { useFilesListV2 } from './useFileList';
 
@@ -280,6 +266,7 @@ const rowSelectionUpdater = (updaterOrValue: Updater<typeof rowSelection.value>)
 
 const table = useTable<typeof listFeatures, RecordFromDb>({
   features: listFeatures,
+  getRowId: recordRowId,
   get data() {
     return props.files.files.data.value?.records ?? [];
   },
@@ -359,11 +346,30 @@ const totalSize = computed(() => rowVirtualizer.value.getTotalSize());
 
 /** Dropdown */
 
-const dropdownRowLock = ref<number | null>(null);
+const root = useRootPathInjectSafe().value;
+const contextPath = ref<string>();
+const contextRow = computed(() =>
+  rows.value.find((row) => row.original.path === contextPath.value),
+);
+const openContextRow = () => {
+  const path = contextRow.value?.original.path;
+  if (path) ts.openNewThingFast({ _type: 'file', _path: path }, 'lastUnfocused');
+};
+const selectContextRow = () => {
+  const row = contextRow.value;
+  if (!row?.original.path) return;
+  selectionMode.value = true;
+  lastSelectedPath.value = row.original.path;
+  row.toggleSelected();
+};
+const deleteContextRow = async () => {
+  const path = contextRow.value?.original.path;
+  if (path) await c_delete_to_trash(root, path);
+};
 
 const dropdownOpened = ref(false);
 
-const lastSelectedIndex = ref<number | null>(null);
+const lastSelectedPath = ref<string>();
 
 /** Selection */
 
@@ -380,6 +386,7 @@ const selectedRows = computed(() => table.getFilteredSelectedRowModel().rows);
 watch(selectedRows, (v) => {
   if (v.length === 0) {
     selectionMode.value = false;
+    lastSelectedPath.value = undefined;
   }
 });
 
@@ -394,6 +401,7 @@ const handlePointerDownOnRow = (index: number, e: PointerEvent) => {
 
   if (dropdownOpened.value) return;
 
+  contextPath.value = undefined;
   const row = rows.value[index];
   if (!row) return;
 
@@ -404,21 +412,15 @@ const handlePointerDownOnRow = (index: number, e: PointerEvent) => {
   const RMB = e.button === 2;
 
   if (RMB) {
-    /**
-     * Opening with be handled by ContextMenuTrigger. Two handlers might theoretically cause issues, switch to tracking hovered row by mouseenter if any appear.
-     */
-    dropdownRowLock.value = index;
+    contextPath.value = path;
     return;
   }
 
-  const targetRow = rows.value[index];
-  if (!targetRow) return;
-
-  const wantSelection = (isMacOS && e.metaKey) || (!isMacOS && e.ctrlKey);
+  const wantSelection = isMacOS.value ? e.metaKey : e.ctrlKey;
 
   /* Opening cases */
   if (!selectionMode.value && !wantSelection) {
-    const openNewTabKeyboard = ((isMacOS && e.metaKey) || (!isMacOS && e.altKey)) && LMB;
+    const openNewTabKeyboard = e.altKey && LMB;
     const middleClick = e.button === 1;
 
     if (openNewTabKeyboard || middleClick) {
@@ -436,37 +438,35 @@ const handlePointerDownOnRow = (index: number, e: PointerEvent) => {
   }
 
   /* Selection mode */
-  if (e.shiftKey && lastSelectedIndex.value) {
-    const ls = clamp(lastSelectedIndex.value, 0, rows.value.length - 1);
-
-    if (ls > index) {
-      for (let i = ls - 1; i >= index; i--) {
-        const p = rows.value[i];
-        if (!p) continue;
-        p.toggleSelected();
-      }
-    } else {
-      for (let i = ls + 1; i <= index; i++) {
-        const p = rows.value[i];
-        if (!p) continue;
-        p.toggleSelected();
-      }
+  const anchor = e.shiftKey
+    ? rows.value.findIndex((r) => r.original.path === lastSelectedPath.value)
+    : -1;
+  if (anchor >= 0) {
+    for (let i = Math.min(anchor, index); i <= Math.max(anchor, index); i++) {
+      rows.value[i]?.toggleSelected(true);
     }
   } else {
     row.toggleSelected();
   }
-  lastSelectedIndex.value = index;
+  lastSelectedPath.value = path;
 };
 
+const deleting = ref(false);
 const deleteSelected = async () => {
-  const paths = selectedRows.value.map((v) => v.original.path);
-
-  await Promise.allSettled(
-    paths.map((v) => {
-      if (!v) return new Promise((resolve) => resolve(undefined));
-      c_delete_to_trash(v);
-    }),
-  );
-  table.resetRowSelection();
+  if (deleting.value) return;
+  deleting.value = true;
+  try {
+    const paths = selectedRows.value.flatMap((row) =>
+      row.original.path ? [row.original.path] : [],
+    );
+    const results = await Promise.allSettled(paths.map((path) => c_delete_to_trash(root, path)));
+    const remaining = { ...rowSelection.value };
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled') delete remaining[paths[i]!];
+    });
+    rowSelection.value = remaining;
+  } finally {
+    deleting.value = false;
+  }
 };
 </script>

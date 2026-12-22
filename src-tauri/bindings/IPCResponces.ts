@@ -23,5 +23,6 @@ export type IPCResponces = {
   c_save_file: { Ok: RecordSaveResult } | { Err: ErrFR };
   c_resolve_schema_path: { Ok: SchemaResult | null } | { Err: ErrFR };
   c_delete_to_trash: { Ok: null } | { Err: ErrFR };
+  c_rename_file: { Ok: string } | { Err: ErrFR };
   c_create_folder_for_default_schema: { Ok: string } | { Err: ErrFR };
 };

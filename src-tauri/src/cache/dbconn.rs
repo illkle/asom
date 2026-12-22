@@ -83,7 +83,7 @@ impl DatabaseConnection {
             .execute(&conn)
             .await?;
 
-        sqlx::query("CREATE TABLE files (path TEXT PRIMARY KEY, modified INTEGER, attributes TEXT CHECK(json_valid(attributes)))")
+        sqlx::query("CREATE TABLE files (path TEXT PRIMARY KEY, schema_owner TEXT NOT NULL, modified INTEGER, attributes TEXT CHECK(json_valid(attributes)))")
         .execute(&conn)
         .await?;
 

@@ -8,10 +8,11 @@ export const useListenToEvent = <E extends IPCEmitEvent['type']>(
   condition?: (v: { t: E; c: ExtractIPCEmitEventData<E> }) => boolean | Promise<boolean>,
 ) => {
   const u = ref<UnlistenFn>();
+  let disposed = false;
 
   onMounted(async () => {
     u.value = await listen(name, async (event) => {
-      console.log('listenToEvent', event);
+      if (disposed) return;
       if (
         condition &&
         !(await condition(event.payload as { t: E; c: ExtractIPCEmitEventData<E> }))
@@ -20,9 +21,11 @@ export const useListenToEvent = <E extends IPCEmitEvent['type']>(
       }
       callback(event.payload as { t: E; c: ExtractIPCEmitEventData<E> });
     });
+    if (disposed) u.value();
   });
 
   onBeforeUnmount(async () => {
+    disposed = true;
     if (u.value) {
       try {
         await u.value();
@@ -30,19 +33,5 @@ export const useListenToEvent = <E extends IPCEmitEvent['type']>(
         console.error('Error unlistening to event', e);
       }
     }
-  });
-};
-
-export const listenOnce = async <E extends IPCEmitEvent['type']>(
-  name: E,
-  callback: (v: { t: E; c: ExtractIPCEmitEventData<E> }) => void | Promise<void>,
-) => {
-  const wrapedCallback = (data: { t: E; c: ExtractIPCEmitEventData<E> }) => {
-    callback(data);
-    unlisten();
-  };
-
-  const unlisten = await listen(name, (event) => {
-    wrapedCallback(event.payload as { t: E; c: ExtractIPCEmitEventData<E> });
   });
 };

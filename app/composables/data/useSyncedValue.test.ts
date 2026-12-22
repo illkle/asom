@@ -9,7 +9,7 @@ type MockUseQueryReturn<T> = {
 
 type SyncedValueResult<T> = {
   editableProxy: Ref<T | null>;
-  performUpdate: (args?: unknown) => Promise<void>;
+  performUpdate: (args?: unknown) => Promise<boolean>;
   lastSyncedTimestamp: Ref<Date | null>;
 };
 
@@ -92,6 +92,62 @@ const makeMockComponent = ({
 };
 
 describe('useSyncedValue', () => {
+  it('keeps unsaved edits and the last confirmed revision when disk changes', async () => {
+    const initial = makeRecord('a.md', 1000);
+    const changesTracker = ref(0);
+    let server = initial;
+    const { c, remote, syncedValue } = makeMockComponent({
+      initial,
+      changesTracker,
+      fetcher: () => server,
+      updater: async () => {
+        throw new Error('conflict');
+      },
+      onExternalUpdate: vi.fn(),
+    });
+    syncedValue.editableProxy.value!.record.record.markdown = 'local';
+    expect(initial.record.record.markdown).toBe('');
+    server = makeRecord('a.md', 2000);
+    await remote.refetch();
+    expect(syncedValue.editableProxy.value!.record.record.markdown).toBe('local');
+    expect(syncedValue.lastSyncedTimestamp.value).toEqual(new Date(1000));
+    expect(await syncedValue.performUpdate()).toBe(false);
+    expect(changesTracker.value).toBe(1);
+    c.unmount();
+  });
+
+  it('serializes writes and only acknowledges edits included in a successful snapshot', async () => {
+    const initial = makeRecord('a.md', 1000);
+    const changesTracker = ref(0);
+    let finish!: (timestamp: Date) => void;
+    const updater = vi
+      .fn(async () => new Date(3000))
+      .mockImplementationOnce(
+        () =>
+          new Promise<Date>((resolve) => {
+            finish = resolve;
+          }),
+      );
+    const { c, syncedValue } = makeMockComponent({
+      initial,
+      changesTracker,
+      fetcher: () => initial,
+      updater,
+      onExternalUpdate: vi.fn(),
+    });
+    changesTracker.value++;
+    const first = syncedValue.performUpdate();
+    changesTracker.value++;
+    const second = syncedValue.performUpdate();
+    expect(updater).toHaveBeenCalledTimes(1);
+    finish(new Date(2000));
+    await Promise.all([first, second]);
+    expect(updater).toHaveBeenCalledTimes(2);
+    expect(syncedValue.lastSyncedTimestamp.value).toEqual(new Date(3000));
+    expect(changesTracker.value).toBe(0);
+    c.unmount();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });

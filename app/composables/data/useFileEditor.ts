@@ -1,20 +1,19 @@
 import type { UseQueryReturn } from '@pinia/colada';
-import { path } from '@tauri-apps/api';
-import { rename } from '@tauri-apps/plugin-fs';
-import { cloneDeep, throttle } from 'lodash-es';
+import { cloneDeep, isEqual, throttle } from 'lodash-es';
 import type { ShallowRef } from 'vue';
+import { handleMaybeOurError, isOurError } from '~/components/Core/Errors/errors';
+import type { IPCReadFileByPathResult } from '~~/src-tauri/bindings/IPCReadFileByPathResult';
+import { KEY_DEPENDENT_ON_ROOT } from './queries';
 
-import { c_read_file_by_path, c_save_file } from '~/api/tauriActions';
+import { c_read_file_by_path, c_rename_file, c_save_file } from '~/api/tauriActions';
 import { useRootPathInjectSafe } from '~/composables/data/providers';
 import { useTabsStoreV2, type IOpened } from '~/composables/stores/useTabsStoreV2';
 import { useMarkdownEditor } from '~/composables/useMarkdownEditor';
 import { useFileLinks } from './fileLinks';
 
-/** Creates editable ref from query data. Allows for two way sync using remote(file) write timestamp to resolve conflicts.
- * Important notes:
- * 1) timestamp from remoteValue\editableProxy will become wrong after we start sending updates. Real timestamp is max(lastSyncedTimestamp, editableProxy['timestampLocation']).
- * 2) this assumes that timestamp on editableProxy is never mutated, we are comparing it on changes to editableProxy to determine if update was made by user or by remote.
- */
+// Keep failed drafts available when navigating away and reopening the same note.
+const drafts = new Map<string, IPCReadFileByPathResult>();
+
 export const useSyncedValue = <T, UpdaterConfig>({
   remoteValue,
   getTimestamp,
@@ -23,6 +22,7 @@ export const useSyncedValue = <T, UpdaterConfig>({
   updater,
   changesTracker,
   onExternalUpdate,
+  schemaChanged,
 }: {
   remoteValue: UseQueryReturn<T, Error, T | undefined>;
   getKey: (v: T) => string;
@@ -30,74 +30,107 @@ export const useSyncedValue = <T, UpdaterConfig>({
   setTimestamp: (v: T, ts: Date) => void;
   updater: (v: T, args?: UpdaterConfig) => Promise<Date>;
   onExternalUpdate: (v: T) => void;
+  schemaChanged?: (current: T, remote: T) => boolean;
   changesTracker: Ref<number>;
 }) => {
   const editableProxy = ref<T | null>(null);
   const lastSyncedTimestamp = ref<Date | null>(null);
 
+  const saveError = shallowRef<unknown>();
+  let active: Promise<boolean> | undefined;
   watch(
-    editableProxy,
-    (updatedValue, oldValue) => {
-      if (!updatedValue) return;
-      if (getTimestamp(updatedValue).getTime() !== getTimestamp(oldValue).getTime()) return;
-      if (getKey(updatedValue) !== getKey(oldValue)) return;
+    () => {
+      const value = editableProxy.value;
+      return value ? { value, key: getKey(value), modified: getTimestamp(value).getTime() } : null;
+    },
+    (current, previous) => {
+      if (
+        !current ||
+        !previous ||
+        current.value !== previous.value ||
+        current.key !== previous.key ||
+        current.modified !== previous.modified
+      )
+        return;
       changesTracker.value++;
     },
-    { deep: true },
+    { deep: true, flush: 'sync' },
   );
+
+  const load = (remote: T) => {
+    editableProxy.value = cloneDeep(remote);
+    lastSyncedTimestamp.value = getTimestamp(remote);
+    onExternalUpdate(remote);
+  };
 
   watch(
     remoteValue.data,
-    (remoteUpdate) => {
-      if (!remoteUpdate) return;
-      const newTs = getTimestamp(remoteUpdate);
-
-      if (lastSyncedTimestamp.value === null || newTs > lastSyncedTimestamp.value) {
-        editableProxy.value = remoteUpdate;
-        lastSyncedTimestamp.value = newTs;
-        onExternalUpdate(remoteUpdate);
+    (remote) => {
+      // Never rebase local edits silently. Rust checks the last confirmed revision on save.
+      if (!remote || changesTracker.value > 0) return;
+      const timestamp = getTimestamp(remote);
+      if (
+        !lastSyncedTimestamp.value ||
+        timestamp > lastSyncedTimestamp.value ||
+        (timestamp.getTime() === lastSyncedTimestamp.value.getTime() &&
+          editableProxy.value &&
+          schemaChanged?.(editableProxy.value, remote))
+      ) {
+        load(remote);
       }
     },
     { immediate: true },
   );
 
-  const performUpdate = async (args?: UpdaterConfig) => {
+  const save = async (args?: UpdaterConfig) => {
     try {
-      const stateToSave = cloneDeep(editableProxy.value);
-      if (lastSyncedTimestamp.value) {
-        setTimestamp(stateToSave, lastSyncedTimestamp.value);
+      while (changesTracker.value > 0 && editableProxy.value) {
+        const snapshot = cloneDeep(editableProxy.value);
+        if (lastSyncedTimestamp.value) setTimestamp(snapshot, lastSyncedTimestamp.value);
+        const pending = changesTracker.value;
+        lastSyncedTimestamp.value = await updater(snapshot, args);
+        args = undefined; // Only the explicitly confirmed write may override a conflict.
+        changesTracker.value -= pending;
       }
-      const changesCopy = changesTracker.value;
-      const newTimestamp = await updater(stateToSave, args);
-      lastSyncedTimestamp.value = newTimestamp;
-      changesTracker.value -= changesCopy;
+      saveError.value = undefined;
+      return true;
     } catch (e) {
-      console.error(e);
+      saveError.value = e;
+      return false;
     }
   };
 
-  return { editableProxy, performUpdate, lastSyncedTimestamp };
-};
+  const performUpdate = (args?: UpdaterConfig) => {
+    active ??= save(args).finally(() => {
+      active = undefined;
+    });
+    return active;
+  };
 
-export const OPENED_FILE_KEY = (opened: IOpened) => ['files', opened._type, opened._path];
+  return { editableProxy, performUpdate, lastSyncedTimestamp, saveError, load };
+};
 
 export const useFileEditorV2 = (
   opened: IOpened,
   editorTemplateRef: Readonly<ShallowRef<HTMLDivElement | null>>,
 ) => {
+  const root = useRootPathInjectSafe().value;
+  const path = opened._path;
+  const key = [...KEY_DEPENDENT_ON_ROOT(root), 'files', opened._type, path];
+  const draftKey = JSON.stringify(key);
   const fileQ = useQuery({
-    key: OPENED_FILE_KEY(opened),
+    key,
     query: async () => {
-      const res = await c_read_file_by_path(opened._path);
+      const res = await c_read_file_by_path(path);
       return res;
     },
   });
 
-  useListenToEvent('FileUpdate', async (v) => {
-    if (v.c.path === opened._path) {
-      await fileQ.refetch();
-    }
-  });
+  for (const event of ['FileAdd', 'FileUpdate'] as const) {
+    useListenToEvent(event, async (v) => {
+      if (v.c.path === path) await fileQ.refetch();
+    });
+  }
 
   const schemaPath = computed(
     () => fileQ.data.value?.record.schema.location.schema_owner_folder ?? '',
@@ -118,7 +151,7 @@ export const useFileEditorV2 = (
   const changesTracker = ref(0);
 
   const ts = useTabsStoreV2();
-  const links = useFileLinks(useRootPathInjectSafe().value, opened._path, (file, fragment) => {
+  const links = useFileLinks(root, path, (file, fragment) => {
     ts.openNewTab({
       _type: 'file',
       _path: file,
@@ -135,7 +168,7 @@ export const useFileEditorV2 = (
     links.features(),
   );
 
-  const { editableProxy, performUpdate, lastSyncedTimestamp } = useSyncedValue({
+  const { editableProxy, performUpdate, lastSyncedTimestamp, saveError, load } = useSyncedValue({
     changesTracker,
     remoteValue: fileQ,
     getTimestamp: (v) => new Date(v?.record.record.modified ?? 0),
@@ -145,54 +178,91 @@ export const useFileEditorV2 = (
     onExternalUpdate: (v) => {
       markdownEditor.load(v?.record.record.markdown ?? '');
     },
+    schemaChanged: (current, remote) => !isEqual(current.record.schema, remote.record.schema),
     getKey: (v) => v.record.record.path ?? '',
     updater: async (v, args?: { forced?: boolean }) => {
       if (!v) throw new Error('No value to save');
 
       const data = v.record;
       data.record.markdown = markdownEditor.read() ?? data.record.markdown;
-      const res = await c_save_file({
-        record: data.record,
-        forced: args?.forced,
-        errorBinds: {
-          FileSaveRetry: () => {
-            performUpdate();
-          },
-          FileSaveRetryForced: () => {
-            performUpdate({ forced: true });
-          },
-        },
-      });
+      const res = await c_save_file({ root, record: data.record, forced: args?.forced });
       return new Date(Number(res.modified));
     },
   });
 
-  const throttledUpdate = throttle(performUpdate, 2000);
+  const draft = drafts.get(draftKey);
+  if (draft) {
+    load(draft);
+    changesTracker.value = 1;
+    saveError.value = new Error('Unsaved draft');
+  }
+  const conflict = computed(
+    () => isOurError(saveError.value) && saveError.value.actionCode === 'FileSaveRetryForced',
+  );
+  const snapshot = () => {
+    const value = cloneDeep(editableProxy.value!);
+    value.record.record.markdown = markdownEditor.read() ?? value.record.record.markdown;
+    value.record.record.modified = lastSyncedTimestamp.value!.getTime();
+    return value;
+  };
+  const copying = ref(false);
+  const saveCopy = async () => {
+    if (copying.value) return;
+    copying.value = true;
+    const pending = changesTracker.value;
+    const record = snapshot().record.record;
+    try {
+      const result = await c_save_file({ root, record, createNew: true });
+      if (changesTracker.value === pending) {
+        changesTracker.value = 0;
+        saveError.value = undefined;
+        drafts.delete(draftKey);
+        ts.openNewThingFast({ _type: 'file', _path: result.path }, 'here');
+      }
+    } catch {
+      /* The IPC wrapper displays the error. */
+    } finally {
+      copying.value = false;
+    }
+  };
+
+  const throttledUpdate = throttle(() => {
+    if (!saveError.value) void performUpdate();
+  }, 2000);
 
   watch(changesTracker, (v) => {
-    if (v > 0) {
-      throttledUpdate();
-    }
+    if (v > 0) throttledUpdate();
+    else drafts.delete(draftKey);
   });
 
   onBeforeUnmount(async () => {
-    await throttledUpdate.flush();
+    throttledUpdate.cancel();
+    if (!changesTracker.value) return;
+    const draft = snapshot();
+    drafts.set(draftKey, draft);
+    if (!saveError.value && (await performUpdate()) && drafts.get(draftKey) === draft) {
+      drafts.delete(draftKey);
+    }
   });
 
+  const renaming = ref(false);
   const onRename = async (newName: string) => {
-    const np = await path.join(await path.dirname(opened._path), newName + '.md');
-
-    ts._markPathAsIgnoredForDeletion(opened._path);
-
-    await performUpdate();
-    await rename(opened._path, np);
-
-    await listenOnce('FileAdd', (e) => {
-      if (e.c.path === np) {
-        ts._handlePathRename(opened._path, np);
-        ts._unmarkPathAsIgnoredForDeletion(opened._path);
-      }
-    });
+    if (renaming.value || saveError.value) return false;
+    renaming.value = true;
+    ts._markPathAsIgnoredForDeletion(path);
+    try {
+      throttledUpdate.cancel();
+      if (!(await performUpdate())) return false;
+      const newPath = await c_rename_file(root, path, newName);
+      ts._handlePathRename(path, newPath);
+      return true;
+    } catch (e) {
+      handleMaybeOurError({ e });
+      return false;
+    } finally {
+      ts._unmarkPathAsIgnoredForDeletion(path);
+      renaming.value = false;
+    }
   };
 
   const somethingPending = computed(() => {
@@ -212,6 +282,11 @@ export const useFileEditorV2 = (
     changesTracker,
     lastSyncedTimestamp,
     onRename,
+    renaming,
+    saveError,
+    conflict,
+    saveCopy,
+    copying,
     somethingPending,
     markdownEditor,
     links,

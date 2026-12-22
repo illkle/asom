@@ -19,6 +19,11 @@ export type ColumnMeta = {
   type: SchemaItem['value']['type'];
 };
 
+export const recordRowId = (record: RecordFromDb) => {
+  if (!record.path) throw new Error('Record has no file path');
+  return record.path;
+};
+
 export const listFeatures = tableFeatures({
   columnFilteringFeature,
   columnOrderingFeature,

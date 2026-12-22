@@ -91,10 +91,10 @@ import { useQueryCache } from '@pinia/colada';
 import { TreeRoot } from 'reka-ui';
 import { c_save_schema } from '~/api/tauriActions';
 
+import { FolderIcon, PlusIcon } from '@lucide/vue';
 import { path } from '@tauri-apps/api';
 import { mkdir } from '@tauri-apps/plugin-fs';
 import { computedAsync } from '@vueuse/core';
-import { FolderIcon, PlusIcon } from '@lucide/vue';
 import { selectAndSetRootPath } from '~/api/rootPath';
 import FolderNodeSchema from '~/components/Views/Schema/FolderNodeSchema.vue';
 import { useRootPathInjectSafe } from '~/composables/data/providers';
@@ -141,6 +141,6 @@ const addNewSchema = async (folderName: string, folderPath: string) => {
     console.log(e);
   });
 
-  qc.invalidateQueries({ key: ['schemas'] });
+  qc.invalidateQueries({ key: [...KEY_DEPENDENT_ON_ROOT(rootPath.value), 'schemas'] });
 };
 </script>

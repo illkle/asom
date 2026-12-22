@@ -90,6 +90,7 @@ dependencies = [
  "once_cell",
  "pathdiff",
  "pretty_assertions",
+ "rustix",
  "semver",
  "serde",
  "serde_json",

@@ -19,6 +19,8 @@ export type FolderNode = {
 export function filePathsToTree(paths: FolderListGetResult) {
   const separator = path.sep();
 
+  // The SQL query does not guarantee that parents precede their children.
+  const byPathOnDisk = new Map(paths.folders.map((folder) => [folder.path, folder]));
   const folders = paths.folders.reduce((currentResults, currentFolder) => {
     // Ignore root
     if (currentFolder.path === '') {
@@ -34,15 +36,16 @@ export function filePathsToTree(paths: FolderListGetResult) {
       const parentPath = arr.slice(0, index).join(separator);
 
       if (!node) {
+        const folder = byPathOnDisk.get(path);
         node = {
           name,
           path,
-          rawPath: currentFolder.path,
+          rawPath: path,
           parent: byPath[parentPath] ?? null,
           children: [],
-          hasSchema: currentFolder.has_schema,
-          ownSchema: currentFolder.own_schema,
-          schemaFilePath: currentFolder.schema_file_path,
+          hasSchema: folder?.has_schema ?? false,
+          ownSchema: folder?.own_schema ?? false,
+          schemaFilePath: folder?.schema_file_path,
         };
 
         nodes.push(node);

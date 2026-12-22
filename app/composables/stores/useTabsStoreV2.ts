@@ -3,6 +3,7 @@ import { platform } from '@tauri-apps/plugin-os';
 import { useEventListener, useThrottleFn } from '@vueuse/core';
 import { cloneDeep } from 'lodash-es';
 import { defineStore } from 'pinia';
+import { isWithinPath } from '~/utils/libraryPath';
 
 import ShortUniqueId from 'short-unique-id';
 import type { ShallowRef } from 'vue';
@@ -416,8 +417,8 @@ export const useTabsStoreV2 = defineStore('tabs', {
       for (const tab of this.openedTabs) {
         for (const item of tab.history) {
           if (item._type === 'file' || item._type === 'folder') {
-            if (item._path.startsWith(oldPath)) {
-              item._path = item._path.replace(oldPath, newPath);
+            if (isWithinPath(item._path, oldPath)) {
+              item._path = newPath + item._path.slice(oldPath.length);
             }
           }
         }
@@ -442,7 +443,10 @@ export const useTabsStoreV2 = defineStore('tabs', {
 
         for (const [index, item] of tab.history.entries()) {
           if (isFolder) {
-            if ((item._type === 'folder' || item._type === 'file') && item._path.startsWith(path)) {
+            if (
+              (item._type === 'folder' || item._type === 'file') &&
+              isWithinPath(item._path, path)
+            ) {
               itemsToDelete.push(index);
             }
           } else {

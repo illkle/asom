@@ -17,7 +17,9 @@
         <DropdownMenuItem @click="emit('openEditMode')">
           <EditIcon /> Edit Layout
         </DropdownMenuItem>
-        <DropdownMenuItem @click="startRename"> <PencilIcon /> Rename </DropdownMenuItem>
+        <DropdownMenuItem :disabled="!!fileEditor.saveError.value" @click="startRename">
+          <PencilIcon /> Rename
+        </DropdownMenuItem>
         <DropdownMenuItem
           @click="showInFileManager({ rootPath, targetPath: props.opened._path, reveal: true })"
         >
@@ -77,7 +79,12 @@
         <DialogClose as-child>
           <Button variant="outline" class="grow">Cancel</Button>
         </DialogClose>
-        <Button class="grow" @click="props.fileEditor.onRename(newName)">Rename</Button>
+        <Button
+          class="grow"
+          :disabled="!newName.trim() || props.fileEditor.renaming.value"
+          @click="renameFile"
+          >Rename</Button
+        >
       </DialogFooter>
     </DialogContent>
   </Dialog>
@@ -99,16 +106,6 @@
 </template>
 
 <script setup lang="ts">
-import { useTabsStoreV2, type IOpened } from '~/composables/stores/useTabsStoreV2';
-import AddAndSearch from '../Add/AddAndSearch.vue';
-import BreadCrumbsList from './BreadCrumbsList.vue';
-import { path } from '@tauri-apps/api';
-import { c_delete_to_trash } from '~/api/tauriActions';
-import { makeFileAttrsFromApi, type APIEmitData } from '~/components/Api/makeFileFromApi';
-import type { ApiSettings } from '~/components/Api/apis';
-import { useRootPathInjectSafe } from '~/composables/data/providers';
-import { provideApiSaveInProgress } from '~/components/Api/base';
-import { handleOurErrorWithNotification } from '~/components/Core/Errors/errors';
 import {
   CloudDownloadIcon,
   EditIcon,
@@ -118,7 +115,17 @@ import {
   PencilIcon,
   Trash2Icon,
 } from '@lucide/vue';
+import { path } from '@tauri-apps/api';
+import { c_delete_to_trash } from '~/api/tauriActions';
+import type { ApiSettings } from '~/components/Api/apis';
+import { provideApiSaveInProgress } from '~/components/Api/base';
+import { makeFileAttrsFromApi, type APIEmitData } from '~/components/Api/makeFileFromApi';
+import { handleOurErrorWithNotification } from '~/components/Core/Errors/errors';
+import { useRootPathInjectSafe } from '~/composables/data/providers';
 import type { useFileEditorV2 } from '~/composables/data/useFileEditor';
+import { useTabsStoreV2, type IOpened } from '~/composables/stores/useTabsStoreV2';
+import AddAndSearch from '../Add/AddAndSearch.vue';
+import BreadCrumbsList from './BreadCrumbsList.vue';
 
 const props = defineProps({
   opened: {
@@ -156,11 +163,15 @@ const fillFromApiInitialValue = computed(() => {
 
 const startRename = async () => {
   renameDialog.value = true;
-  newName.value = await path.basename(props.opened._path, await path.extname(props.opened._path));
+  newName.value = await path.basename(props.opened._path, '.md');
+};
+
+const renameFile = async () => {
+  if (await props.fileEditor.onRename(newName.value)) renameDialog.value = false;
 };
 
 const onRemove = async () => {
-  await c_delete_to_trash(props.opened._path);
+  await c_delete_to_trash(rootPath.value, props.opened._path);
   ts.openNewThingFast({ _type: 'folder', _path: await path.dirname(props.opened._path) });
 };
 

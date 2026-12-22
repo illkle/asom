@@ -201,6 +201,7 @@ export const useGlobalInvalidators = () => {
   });
 
   useListenToEvent('SchemasUpdated', async () => {
+    await qc.invalidateQueries({ key: [...KEY_DEPENDENT_ON_ROOT(root.data.value), 'files'] });
     await qc.invalidateQueries({ key: [...KEY_DEPENDENT_ON_ROOT(root.data.value), 'schemas'] });
     await qc.invalidateQueries({ key: [...KEY_DEPENDENT_ON_ROOT(root.data.value), 'folders'] });
   });

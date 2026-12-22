@@ -10,6 +10,10 @@ import type {
 
 import { useFilesListV2 } from './useFileList';
 
+vi.mock('~/composables/data/providers', () => ({
+  useRootPathInjectSafe: () => ({ value: '/library' }),
+}));
+
 vi.mock('~/api/tauriActions', () => ({
   c_get_files_by_path: vi.fn(),
 }));
@@ -108,7 +112,22 @@ describe('useFilesListV2 - processEvents', () => {
     vi.clearAllMocks();
   });
 
-  it('rrrr should add new files to the list', async () => {
+  it('treats a second add for an atomic replacement as an update', async () => {
+    const opened = makeMockOpened();
+    const { result, dispose, capturedProcessEvents } = withSetup({
+      opened,
+      records: [createMockRecord(opened, 'a.md')],
+    });
+    await vi.waitFor(() => expect(result.files.data.value?.records).toHaveLength(1));
+    const replacement = createMockRecord(opened, 'a.md', { title: 'Updated' });
+    await capturedProcessEvents([
+      { event: 'add', data: createMockFileEventExisting(opened, 'a.md', replacement) },
+    ]);
+    expect(result.files.data.value?.records).toEqual([replacement]);
+    dispose();
+  });
+
+  it('should add new files to the list', async () => {
     const opened = makeMockOpened();
     const initialRecords = [
       createMockRecord(opened, 'file1.md'),
@@ -140,7 +159,7 @@ describe('useFilesListV2 - processEvents', () => {
     dispose();
   });
 
-  it('rrrr should update existing files in the list', async () => {
+  it('should update existing files in the list', async () => {
     const opened = makeMockOpened();
     const initialRecords = [
       createMockRecord(opened, 'file1.md', { title: 'Old Title' }),

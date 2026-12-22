@@ -107,7 +107,10 @@
           v-if="item.value.ownSchema"
           @click="
             async () =>
-              await c_delete_to_trash(await path.join(item.value.rawPath, '.asom', 'schema.yaml'))
+              await c_delete_to_trash(
+                rootPath,
+                await path.join(item.value.rawPath, '.asom', 'schema.yaml'),
+              )
           "
         >
           Delete Schema
@@ -119,7 +122,7 @@
           Create Folder
         </ContextMenuItem>
 
-        <ContextMenuItem @click="async () => await c_delete_to_trash(item.value.rawPath)">
+        <ContextMenuItem @click="async () => await c_delete_to_trash(rootPath, item.value.rawPath)">
           Delete Folder
         </ContextMenuItem>
       </ContextMenuContent>
@@ -128,14 +131,16 @@
 </template>
 
 <script setup lang="ts">
-import { path } from '@tauri-apps/api';
 import { ChevronDown, FileIcon, FolderIcon } from '@lucide/vue';
+import { path } from '@tauri-apps/api';
 import { TreeItem, type FlattenedItem } from 'reka-ui';
 
 import { c_delete_to_trash } from '~/api/tauriActions';
 import type { FolderNode } from '~/components/FileTree/filePathsToTree';
 import { useTabsStoreV2 } from '~/composables/stores/useTabsStoreV2';
 
+import { useRootPathInjectSafe } from '~/composables/data/providers';
+const rootPath = useRootPathInjectSafe();
 const isContextMenuOpen = ref(false);
 
 const props = defineProps<{

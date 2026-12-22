@@ -53,6 +53,21 @@ describe('useTabsStore', () => {
     setActivePinia(createPinia());
   });
 
+  it('does not rename or delete sibling folders with a shared prefix', () => {
+    const store = useTabsStoreV2();
+    store.openNewTab(mockPath('books_old/a.md'));
+    store.openNewTab(mockPath('books/a.md'));
+    store._handlePathRename('books', 'new');
+    expect(store.openedTabs.map((t) => t.history[0]?._path)).toEqual([
+      'books_old/a.md',
+      'new/a.md',
+    ]);
+    store._handlePathDeletion('books', true);
+    expect(store.openedTabs).toHaveLength(2);
+    store._handlePathDeletion('new', true);
+    expect(store.openedTabs).toHaveLength(1);
+  });
+
   it('should start with empty tabs list', () => {
     const store = useTabsStoreV2();
 

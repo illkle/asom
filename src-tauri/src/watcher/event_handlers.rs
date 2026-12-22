@@ -13,22 +13,25 @@ use crate::emitter::{FileEventDataExisting, FileEventDataRemoved, FolderEventDat
 
 use crate::utils::errorhandling::ErrFR;
 
-fn get_double_parent_path(path_absolute: &Path) -> Result<&Path, Box<ErrFR>> {
-    let path_parent = match path_absolute.parent() {
-        Some(v) => v,
-        None => return Err(Box::new(ErrFR::new("Failed to get parent of path"))),
-    };
-
-    let path_parent = match path_parent.parent() {
-        Some(v) => v,
-        None => {
-            return Err(Box::new(ErrFR::new(
-                "Failed to get parent of parent of path",
-            )))
-        }
-    };
-
-    Ok(path_parent)
+async fn refresh_schema(ctx: &AppContext, path: &Path) -> Result<Vec<IPCEmitEvent>, Box<ErrFR>> {
+    if !path.ends_with(".asom/schema.yaml") {
+        return Ok(vec![]);
+    }
+    let owner = path
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| ErrFR::new("Invalid schema path"))?;
+    if !path.exists() {
+        ctx.schemas_cache.remove_schema(ctx, path.into()).await?;
+        let relative = ctx.absolute_path_to_relative(owner).await?;
+        remove_files_in_folder_from_cache(ctx, &relative).await?;
+    }
+    if owner.is_dir() {
+        cache_files_folders_schemas(ctx, owner).await?;
+    }
+    Ok(vec![IPCEmitEvent::SchemasUpdated(
+        ctx.schemas_cache.get_schemas_list().await,
+    )])
 }
 
 async fn handle_file_remove(
@@ -40,39 +43,20 @@ async fn handle_file_remove(
         Some("md") => {
             let path_relative = ctx.absolute_path_to_relative(path_absolute).await?;
 
-            let schema = ctx
-                .schemas_cache
-                .get_schema(&path_relative)
-                .await
-                .ok_or(Box::new(ErrFR::new("Schema not found for file remove")))?;
-
-            match remove_file_from_cache(ctx, path_absolute).await {
-                Ok(_) => Ok(vec![IPCEmitEvent::FileRemove(FileEventDataRemoved {
-                    path: path_relative.to_string_lossy().to_string(),
-                    schema: schema.location,
-                })]),
-                Err(e) => Err(e),
+            // Atomic saves may report removal after the new file is already present.
+            if path_absolute.is_file() {
+                return handle_file_update(ctx, path_absolute, ext).await;
             }
-        }
-        Some("yaml") => {
-            let path_parent = match path_absolute.parent() {
-                Some(v) => v,
-                None => return Err(Box::new(ErrFR::new("Failed to get parent of schema.yaml"))),
+            remove_file_from_cache(ctx, path_absolute).await?;
+            let Some(schema) = ctx.schemas_cache.get_schema(&path_relative).await else {
+                return Ok(vec![]);
             };
-
-            match ctx
-                .schemas_cache
-                .remove_schema(ctx, path_parent.to_path_buf())
-                .await
-            {
-                Ok(_) => (),
-                Err(e) => return Err(e),
-            }
-
-            Ok(vec![IPCEmitEvent::SchemasUpdated(
-                ctx.schemas_cache.get_schemas_list().await,
-            )])
+            Ok(vec![IPCEmitEvent::FileRemove(FileEventDataRemoved {
+                path: path_relative.to_string_lossy().to_string(),
+                schema: schema.location,
+            })])
         }
+        Some("yaml") => refresh_schema(ctx, path_absolute).await,
         _ => Ok(vec![]),
     }
 }
@@ -100,28 +84,7 @@ async fn handle_file_add(
                 Err(e) => Err(e),
             }
         }
-        Some("yaml") => {
-            let file_name = match path_absolute.file_name() {
-                Some(v) => v,
-                None => return Err(Box::new(ErrFR::new("Failed to get filename of yaml file"))),
-            };
-
-            if file_name != "schema.yaml" {
-                return Ok(vec![]);
-            }
-
-            let path_parent = get_double_parent_path(path_absolute)?;
-
-            if let Err(e) = cache_files_folders_schemas(ctx, path_parent).await {
-                return Err(Box::new(
-                    ErrFR::new("Error when caching stuff after schema.yaml changed").sub(*e),
-                ));
-            }
-
-            Ok(vec![IPCEmitEvent::SchemasUpdated(
-                ctx.schemas_cache.get_schemas_list().await,
-            )])
-        }
+        Some("yaml") => refresh_schema(ctx, path_absolute).await,
         _ => Ok(vec![]),
     }
 }
@@ -152,28 +115,7 @@ async fn handle_file_update(
                 Err(e) => Err(e),
             }
         }
-        Some("yaml") => {
-            let file_name = match path_absolute.file_name() {
-                Some(v) => v,
-                None => return Err(Box::new(ErrFR::new("Failed to get filename of yaml file"))),
-            };
-
-            if file_name != "schema.yaml" {
-                return Ok(vec![]);
-            }
-
-            let path_parent = get_double_parent_path(path_absolute)?;
-
-            if let Err(e) = cache_files_folders_schemas(ctx, path_parent).await {
-                return Err(Box::new(
-                    ErrFR::new("Error when caching stuff after schema.yaml changed").sub(*e),
-                ));
-            }
-
-            Ok(vec![IPCEmitEvent::SchemasUpdated(
-                ctx.schemas_cache.get_schemas_list().await,
-            )])
-        }
+        Some("yaml") => refresh_schema(ctx, path_absolute).await,
         _ => Ok(vec![]),
     }
 }
@@ -185,35 +127,20 @@ async fn handle_folder_remove(
     ctx: &AppContext,
     path_absolute: &Path,
 ) -> Result<Vec<IPCEmitEvent>, Box<ErrFR>> {
-    match remove_folder_from_cache(ctx, path_absolute).await {
-        Err(e) => Err(e),
-        Ok(_) => {
-            let path_relative = ctx.absolute_path_to_relative(path_absolute).await?;
-            let schema = ctx.schemas_cache.get_schema(&path_relative).await;
-
-            match schema {
-                Some(schema) => {
-                    remove_files_in_folder_from_cache(ctx, &path_relative).await?;
-                    ctx.schemas_cache
-                        .remove_schemas_with_children(&path_relative)
-                        .await?;
-
-                    Ok(vec![
-                        IPCEmitEvent::FolderRemove(FolderEventData {
-                            path: path_relative.to_string_lossy().to_string(),
-                            schema: Some(schema.location),
-                        }),
-                        IPCEmitEvent::SchemasUpdated(ctx.schemas_cache.get_schemas_list().await),
-                    ])
-                }
-
-                None => Ok(vec![IPCEmitEvent::FolderRemove(FolderEventData {
-                    path: path_relative.to_string_lossy().to_string(),
-                    schema: None,
-                })]),
-            }
-        }
-    }
+    remove_folder_from_cache(ctx, path_absolute).await?;
+    let path_relative = ctx.absolute_path_to_relative(path_absolute).await?;
+    let schema = ctx.schemas_cache.get_schema(&path_relative).await;
+    remove_files_in_folder_from_cache(ctx, &path_relative).await?;
+    ctx.schemas_cache
+        .remove_schemas_with_children(&path_relative)
+        .await?;
+    Ok(vec![
+        IPCEmitEvent::FolderRemove(FolderEventData {
+            path: path_relative.to_string_lossy().to_string(),
+            schema: schema.map(|s| s.location),
+        }),
+        IPCEmitEvent::SchemasUpdated(ctx.schemas_cache.get_schemas_list().await),
+    ])
 }
 
 async fn handle_folder_add(
@@ -263,7 +190,14 @@ pub async fn handle_event(ctx: &AppContext, event: Event) -> HandleEventResult {
     let mut events: Vec<IPCEmitEvent> = vec![];
     let mut errors: Vec<ErrFR> = vec![];
 
+    let root = ctx.root_path_as_buf().await;
     for (index, path_absolute) in event.paths.iter().enumerate() {
+        if !root
+            .as_ref()
+            .is_ok_and(|root| path_absolute.starts_with(root))
+        {
+            continue;
+        }
         let res = match event.kind {
             EventKind::Create(kind) => {
                 match (kind, path_absolute.extension(), path_absolute.is_dir()) {
@@ -322,7 +256,7 @@ pub async fn handle_event(ctx: &AppContext, event: Event) -> HandleEventResult {
                     (_, Ok(false), Some(ext), _, _, _) => {
                         handle_file_remove(ctx, path_absolute, ext).await
                     }
-                    (_, Ok(true), None, _, true, _) => handle_folder_add(ctx, path_absolute).await,
+                    (_, Ok(true), _, _, true, _) => handle_folder_add(ctx, path_absolute).await,
                     (_, Ok(true), Some(ext), true, _, _) => {
                         handle_file_add(ctx, path_absolute, ext).await
                     }

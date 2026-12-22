@@ -2,7 +2,7 @@ import { useTable } from '@tanstack/vue-table';
 import { describe, expect, it } from 'vitest';
 import type { AttrValue, RecordFromDb, SchemaItem } from '~/types';
 
-import { compareRecordsByType, getSortFunction, listFeatures } from './helpers';
+import { compareRecordsByType, getSortFunction, listFeatures, recordRowId } from './helpers';
 
 const columnId = 'value';
 
@@ -144,6 +144,23 @@ describe('compareRecordsByType', () => {
 });
 
 describe('list table', () => {
+  it('keeps the original file selected after an earlier row disappears', async () => {
+    const files = ref(['a', 'b', 'c'].map((path) => ({ ...makeRecord(), path })));
+    const table = useTable<typeof listFeatures, RecordFromDb>({
+      features: listFeatures,
+      getRowId: recordRowId,
+      get data() {
+        return files.value;
+      },
+      columns: [{ accessorKey: 'path' }],
+    });
+    table.getRowModel().rows[1]!.toggleSelected();
+    files.value = files.value.slice(1);
+    await nextTick();
+    expect(table.getFilteredSelectedRowModel().rows.map((row) => row.original.path)).toEqual(['b']);
+    expect(() => recordRowId(makeRecord())).toThrow();
+  });
+
   it('sorts numeric attributes and keeps selection and visibility in sync with filtering', () => {
     const table = useTable<typeof listFeatures, RecordFromDb>({
       features: listFeatures,

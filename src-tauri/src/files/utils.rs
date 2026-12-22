@@ -3,7 +3,7 @@ use chrono::DateTime;
 
 use super::read_save::FileReadMode;
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader, Read};
+use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 pub fn get_file_modified_time(path_absolute: &Path) -> Result<i64, String> {
@@ -26,7 +26,13 @@ pub struct FileContent {
 }
 
 pub fn get_file_content(path_absolute: &Path, read_mode: &FileReadMode) -> io::Result<FileContent> {
-    let mut reader = BufReader::new(File::open(path_absolute)?);
+    parse_content(BufReader::new(File::open(path_absolute)?), read_mode)
+}
+
+pub fn parse_content(
+    mut reader: impl BufRead,
+    read_mode: &FileReadMode,
+) -> io::Result<FileContent> {
     let mut front_matter = String::new();
     let mut content = String::new();
 
