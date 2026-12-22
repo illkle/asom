@@ -145,16 +145,15 @@ import {
   Film,
   Folder,
   FolderOpen,
-  Gem,
   ImageIcon,
   Library,
   Monitor,
   Plus,
   RefreshCw,
-  SquareCode,
   X,
 } from '@lucide/vue';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
+import { h } from 'vue';
 import { toast } from 'vue-sonner';
 import {
   linkSettings,
@@ -162,6 +161,8 @@ import {
   type LinkOptions,
   type LinkSettings,
 } from '~/api/links';
+import obsidianLogo from '~/assets/icons/obsidian.svg?inline';
+import vsCodeLogo from '~/assets/icons/vscode.svg?inline';
 import { useRootPathInjectSafe } from '~/composables/data/providers';
 import PageTemplate from '../Schema/common/PageTemplate.vue';
 
@@ -178,7 +179,13 @@ const previews = [
   { key: 'video', label: 'Video', icon: Film },
 ] as const;
 const appChoice = (app: LinkApplication) => (typeof app === 'string' ? app : 'pick');
-const appIcons = { system: Monitor, obsidian: Gem, vsCode: SquareCode, pick: FolderOpen };
+const logo = (src: string) => () => h('img', { src, alt: '', class: 'size-4 shrink-0' });
+const appIcons = {
+  system: Monitor,
+  obsidian: logo(obsidianLogo),
+  vsCode: logo(vsCodeLogo),
+  pick: FolderOpen,
+};
 const appNames = {
   system: 'System default',
   obsidian: 'Obsidian',
